@@ -1,0 +1,344 @@
+---
+title: "Installation"
+description: "Install workerd on Linux, macOS, or Windows"
+---
+
+## Installation methods
+
+workerd can be installed in two ways:
+
+1. **Via npm** (recommended): Quick installation using prebuilt binaries
+2. **Build from source**: Full control and latest features
+
+## Supported platforms
+
+workerd is tested and supported on:
+
+- **Linux**: x86-64 and arm64 architectures
+- **macOS**: x86-64 and arm64 architectures (macOS 13.5 or higher)
+- **Windows**: x86-64 architecture
+
+<Note>
+  On other POSIX systems supported by V8, workerd may work but requires additional configuration.
+</Note>
+
+## Install via npm
+
+The easiest way to get started with workerd is using the prebuilt binaries distributed through npm.
+
+<Steps>
+  <Step title="Install using npx">
+    You can run workerd directly without installation:
+
+    ```bash
+    npx workerd --help
+    ```
+
+    This downloads and runs the appropriate binary for your platform.
+  </Step>
+
+  <Step title="Or install globally">
+    For frequent use, install workerd globally:
+
+    <CodeGroup>
+      ```bash npm
+      npm install -g workerd
+      ```
+
+      ```bash pnpm
+      pnpm add -g workerd
+      ```
+
+      ```bash yarn
+      yarn global add workerd
+      ```
+    </CodeGroup>
+
+    Then run it directly:
+
+    ```bash
+    workerd serve config.capnp
+    ```
+  </Step>
+
+  <Step title="Verify installation">
+    Check that workerd is working:
+
+    ```bash
+    workerd --version
+    ```
+
+    You should see output like `workerd 1.20240101.0`.
+  </Step>
+</Steps>
+
+### System requirements
+
+Prebuilt binaries require:
+
+<Tabs>
+  <Tab title="Linux">
+    - **glibc 2.35 or higher** (included in Ubuntu 22.04, Debian Bookworm)
+    - **x86_64 CPU** with SSE4.2 and CLMUL extensions, or **arm64 CPU** with CRC extension
+    
+    Most modern CPUs support these extensions.
+  </Tab>
+  
+  <Tab title="macOS">
+    - **macOS 13.5 or higher**
+    - **Xcode Command Line Tools**
+    
+    Install the tools with:
+    ```bash
+    xcode-select --install
+    ```
+  </Tab>
+  
+  <Tab title="Windows">
+    - **Windows 10 or higher**
+    - **x86_64 CPU** with SSE4.2 and CLMUL extensions
+  </Tab>
+</Tabs>
+
+## Build from source
+
+Building workerd from source gives you the latest features and full control over the build.
+
+### Prerequisites
+
+<Tabs>
+  <Tab title="Linux">
+    Install the required dependencies:
+
+    ```bash
+    # On Ubuntu/Debian
+    sudo apt-get update
+    sudo apt-get install -y \
+      clang-19 \
+      libc++-19-dev \
+      libc++abi-19-dev \
+      lld-19 \
+      python3 \
+      python3-distutils \
+      tcl8.6
+    ```
+
+    **Requirements:**
+    - Clang 19+ (earlier versions may work but aren't officially supported)
+    - libc++ 19+
+    - LLD 19+
+    - Python 3 with distutils
+    - Tcl 8.6
+    - [Bazelisk](https://github.com/bazelbuild/bazelisk) (recommended) or Bazel
+
+    <Note>
+      If clang is installed as `clang-<version>`, create a symlink:
+      ```bash
+      sudo ln -s /usr/bin/clang-19 /usr/local/bin/clang
+      ```
+      
+      Or specify it when building:
+      ```bash
+      bazel build --action_env=CC=clang-19 //src/workerd/server:workerd
+      ```
+    </Note>
+  </Tab>
+
+  <Tab title="macOS">
+    Install the required dependencies:
+
+    ```bash
+    # Install Xcode (macOS 15+ for Xcode 16.3)
+    # Download from the App Store or developer.apple.com
+
+    # Install Homebrew if you haven't already
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+    # Install Tcl
+    brew install tcl-tk
+    ```
+
+    **Requirements:**
+    - Xcode 16.3+ (macOS 15+)
+    - Homebrew tcl-tk package
+    - [Bazelisk](https://github.com/bazelbuild/bazelisk) (recommended) or Bazel
+
+    <Note>
+      Building with just Xcode Command Line Tools (without full Xcode) should work but is not regularly tested.
+    </Note>
+  </Tab>
+
+  <Tab title="Windows">
+    Install dependencies using the provided script:
+
+    ```powershell
+    # Run PowerShell as Administrator
+    
+    # Install App Installer from Microsoft Store for winget
+    # Then run the install script
+    cd workerd
+    .\tools\windows\install-deps.bat
+    ```
+
+    This installs:
+    - Bazelisk
+    - LLVM
+    - Other build dependencies
+
+    **Additional setup:**
+    
+    1. Add to `.bazelrc` in your home directory:
+       ```
+       startup --output_user_root=C:/tmp
+       ```
+
+    2. Before building, run the environment setup:
+       ```powershell
+       .\tools\windows\bazel-env.bat
+       ```
+  </Tab>
+</Tabs>
+
+### Build workerd
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/cloudflare/workerd.git
+    cd workerd
+    ```
+  </Step>
+
+  <Step title="Build with Bazel">
+    Build the workerd binary:
+
+    ```bash
+    bazel build //src/workerd/server:workerd
+    ```
+
+    For a release build with optimizations:
+
+    ```bash
+    bazel build --config=release //src/workerd/server:workerd
+    ```
+
+    For an even faster build with link-time optimization (requires recent clang):
+
+    ```bash
+    bazel build --config=thin-lto //src/workerd/server:workerd
+    ```
+  </Step>
+
+  <Step title="Locate the binary">
+    The compiled binary is at:
+
+    ```bash
+    bazel-bin/src/workerd/server/workerd
+    ```
+
+    You can run it directly:
+
+    ```bash
+    ./bazel-bin/src/workerd/server/workerd --help
+    ```
+  </Step>
+
+  <Step title="Optional: Install system-wide">
+    Copy the binary to your PATH:
+
+    ```bash
+    # Linux/macOS
+    sudo cp bazel-bin/src/workerd/server/workerd /usr/local/bin/
+
+    # Or create a symlink
+    sudo ln -s $(pwd)/bazel-bin/src/workerd/server/workerd /usr/local/bin/workerd
+    ```
+  </Step>
+</Steps>
+
+### Troubleshooting build issues
+
+<AccordionGroup>
+  <Accordion title="Dependencies installed but build still fails">
+    If you installed dependencies after a failed build attempt, Bazel may have cached the old configuration:
+
+    ```bash
+    # Try resyncing toolchains
+    bazel fetch --configure --force
+
+    # If that doesn't work, clean the cache
+    bazel clean --expunge
+    ```
+
+    Then try building again.
+  </Accordion>
+
+  <Accordion title="Clang version errors">
+    Ensure you're using clang 19 or higher:
+
+    ```bash
+    clang --version
+    ```
+
+    If you have multiple versions installed, specify the version:
+
+    ```bash
+    bazel build --action_env=CC=clang-19 //src/workerd/server:workerd
+    ```
+  </Accordion>
+
+  <Accordion title="Out of memory during build">
+    Bazel can use a lot of memory. Limit parallel jobs:
+
+    ```bash
+    bazel build --jobs=2 //src/workerd/server:workerd
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Development tools
+
+For development, consider installing additional tools:
+
+### Just command runner
+
+The workerd repository uses [just](https://github.com/casey/just) for common tasks:
+
+```bash
+# Install just
+cargo install just
+
+# Or with package managers
+brew install just  # macOS
+
+# Then use shortcuts
+just build   # Build workerd
+just test    # Run tests
+just format  # Format code
+```
+
+### Wrangler integration
+
+To use your local workerd build with [Wrangler](https://developers.cloudflare.com/workers/wrangler/):
+
+```bash
+export MINIFLARE_WORKERD_PATH="/path/to/workerd/bazel-bin/src/workerd/server/workerd"
+wrangler dev
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Create your first workerd application
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/overview">
+    Learn about workerd's configuration format
+  </Card>
+  <Card title="Examples" icon="code" href="https://github.com/cloudflare/workerd/tree/main/samples">
+    Browse sample configurations
+  </Card>
+  <Card title="Development guide" icon="wrench" href="/development/building-from-source">
+    Deep dive into building and developing workerd
+  </Card>
+</CardGroup>

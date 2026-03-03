@@ -1,0 +1,297 @@
+---
+title: test command
+description: Run unit tests for workers defined in a workerd configuration
+---
+
+The `test` command runs tests for services defined in a workerd configuration. Tests are defined by exporting a `test` function in your worker code.
+
+## Usage
+
+```bash
+workerd test [config-file] [filter] [options]
+```
+
+## Arguments
+
+<ParamField path="config-file" type="string">
+  Path to the configuration file. Can be:
+  
+  - A Cap'n Proto text file (`.capnp`)
+  - A binary Cap'n Proto file (with `--binary` flag)
+</ParamField>
+
+<ParamField path="filter" type="string">
+  Specifies which tests to run. Has one of the following formats:
+  
+  - `<service-pattern>`: Match services by glob pattern
+  - `<service-pattern>:<entrypoint-pattern>`: Match services and entrypoints
+  - `<const-name>:<service-pattern>:<entrypoint-pattern>`: Specify config constant, services, and entrypoints
+  
+  Default is `*:*` (all services, all entrypoints).
+  
+  Examples:
+  - `api-*`: All services starting with "api-"
+  - `*:test*`: All test entrypoints in all services
+  - `main:unit*`: Unit tests in the "main" service
+</ParamField>
+
+## Options
+
+### Configuration parsing
+
+<ParamField path="-I, --import-path" type="<dir>">
+  Add a directory to the list of directories searched for non-relative imports (imports starting with `/`).
+  
+  Can be specified multiple times.
+</ParamField>
+
+<ParamField path="-b, --binary" type="flag">
+  Indicates that the configuration file is an encoded binary Cap'n Proto message rather than text format.
+</ParamField>
+
+### Service overrides
+
+<ParamField path="-d, --directory-path" type="<name>=<path>">
+  Override the directory named `<name>` to point to `<path>` instead of the path specified in the config file.
+</ParamField>
+
+<ParamField path="-e, --external-addr" type="<name>=<addr>">
+  Override the external service named `<name>` to connect to the address `<addr>` instead of the address specified in the config file.
+</ParamField>
+
+### Test behavior
+
+<ParamField path="--no-verbose" type="flag">
+  Disable INFO-level logging. By default, INFO logging is enabled for tests to show uncaught exceptions.
+</ParamField>
+
+<ParamField path="--predictable" type="flag">
+  Enable predictable mode. Makes workerd behave more deterministically by using pre-set values instead of random data or timestamps.
+  
+  Useful for snapshot testing and reproducible test runs.
+  
+  ```bash
+  workerd test config.capnp --predictable
+  ```
+</ParamField>
+
+<ParamField path="--all-autogates" type="flag">
+  Enable all autogates. Useful for testing code paths that are guarded by autogates.
+  
+  ```bash
+  workerd test config.capnp --all-autogates
+  ```
+</ParamField>
+
+<ParamField path="--compat-date" type="<date>">
+  Set the compatibility date for all workers. When specified, workers must NOT specify compatibilityDate in the config.
+  
+  Special values:
+  - `0000-00-00`: Oldest behavior
+  - `9999-12-31`: Newest behavior
+  
+  ```bash
+  workerd test config.capnp --compat-date 2024-01-01
+  ```
+</ParamField>
+
+### Development features
+
+<ParamField path="-w, --watch" type="flag">
+  Watch configuration files and automatically rerun tests when changes are detected.
+  
+  Tests will run once immediately, then again whenever changes are detected.
+  
+  ```bash
+  workerd test config.capnp --watch
+  ```
+</ParamField>
+
+<ParamField path="-i, --inspector-addr" type="<addr>">
+  Enable the Chrome DevTools inspector protocol on the specified address.
+  
+  ```bash
+  workerd test config.capnp --inspector-addr localhost:9229
+  ```
+</ParamField>
+
+### Python support
+
+<ParamField path="--pyodide-package-disk-cache-dir" type="<path>">
+  Use the specified path as a disk cache for Python packages.
+</ParamField>
+
+<ParamField path="--pyodide-bundle-disk-cache-dir" type="<path>">
+  Use the specified path as a disk cache for Pyodide bundles.
+</ParamField>
+
+<ParamField path="--python-load-snapshot" type="<path>">
+  Load a Python snapshot from the specified directory.
+</ParamField>
+
+<ParamField path="--python-snapshot-dir" type="<path>">
+  Set the Python snapshot directory.
+</ParamField>
+
+### Advanced options
+
+<ParamField path="--experimental" type="flag">
+  Permit the use of experimental features.
+</ParamField>
+
+<ParamField path="-p, --perfetto-trace" type="<path>=<categories>">
+  Enable Perfetto tracing output to the specified file.
+</ParamField>
+
+## Writing tests
+
+### ES modules syntax
+
+Export a `test` function from your worker:
+
+```javascript
+export default {
+  async test(ctrl, env, ctx) {
+    // Test passes if this function completes without throwing
+    const result = await someFunction();
+    if (result !== expected) {
+      throw new Error('Test failed!');
+    }
+  }
+}
+```
+
+### Multiple tests
+
+Export multiple entrypoints with test functions:
+
+```javascript
+export let test1 = {
+  async test(ctrl, env, ctx) {
+    // First test
+  }
+};
+
+export let test2 = {
+  async test(ctrl, env, ctx) {
+    // Second test
+  }
+};
+```
+
+### Test parameters
+
+<ParamField path="ctrl" type="TestController">
+  Test controller (currently unused, reserved for future use).
+</ParamField>
+
+<ParamField path="env" type="Environment">
+  Environment object containing bindings, same as in fetch handlers.
+</ParamField>
+
+<ParamField path="ctx" type="ExecutionContext">
+  Execution context, same as in fetch handlers.
+</ParamField>
+
+## Loopback networking
+
+The test command enables special "loopback:" network addresses for testing network communication within the same process:
+
+```javascript
+// In your test
+const response = await fetch('http://loopback:my-service/path');
+```
+
+Loopback addresses allow end-to-end testing of the network stack without creating real external sockets. They are only available in test mode.
+
+## Examples
+
+### Run all tests
+
+```bash
+workerd test config.capnp
+```
+
+### Run tests for specific service
+
+```bash
+workerd test config.capnp "api-service"
+```
+
+### Run specific test entrypoint
+
+```bash
+workerd test config.capnp "*:unit-test"
+```
+
+### Run tests with watch mode
+
+```bash
+workerd test config.capnp --watch
+```
+
+### Run tests with predictable mode
+
+```bash
+workerd test config.capnp --predictable
+```
+
+### Run with specific compatibility date
+
+```bash
+workerd test config.capnp --compat-date 2024-01-01
+```
+
+### Run tests with filter and options
+
+```bash
+workerd test config.capnp "api-*:test*" --predictable --all-autogates
+```
+
+## Test output
+
+The test command provides clear output:
+
+```
+[PASS] service-name:test1
+[PASS] service-name:test2
+[FAIL] service-name:test3
+  Error: Test failed!
+      at test (worker.js:10:15)
+
+Tests: 2 passed, 1 failed, 3 total
+```
+
+## Exit codes
+
+- **0**: All tests passed
+- **1**: One or more tests failed or configuration error
+- **Other**: System-specific error codes
+
+## Assertions
+
+workerd does not include a built-in assertion library. You can:
+
+- Throw errors directly
+- Use conditional throws
+- Import an assertion library in your worker code
+
+```javascript
+export default {
+  async test(ctrl, env, ctx) {
+    // Simple assertion
+    if (1 + 1 !== 2) {
+      throw new Error('Math is broken!');
+    }
+    
+    // Custom assertion function
+    function assertEquals(actual, expected, message) {
+      if (actual !== expected) {
+        throw new Error(message || `Expected ${expected}, got ${actual}`);
+      }
+    }
+    
+    assertEquals(await myFunction(), 42, 'Function should return 42');
+  }
+}
+```

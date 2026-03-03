@@ -1,0 +1,157 @@
+---
+title: Runtime APIs overview
+description: Explore the complete set of runtime APIs available in workerd
+---
+
+Workerd provides a comprehensive set of runtime APIs that implement web standards and extend them with additional functionality for building serverless applications.
+
+## Web standard APIs
+
+Workerd implements the following web standards:
+
+### Fetch API
+
+The [Fetch API](/apis/fetch) provides interfaces for making HTTP requests and handling responses. It includes `Request`, `Response`, `Headers`, and the global `fetch()` function.
+
+```javascript
+const response = await fetch('https://example.com');
+const data = await response.json();
+```
+
+### Streams API
+
+The [Streams API](/apis/streams) enables efficient processing of data streams. Workerd provides both standard WHATWG streams and optimized internal byte streams.
+
+```javascript
+const stream = new ReadableStream({
+  start(controller) {
+    controller.enqueue('Hello ');
+    controller.enqueue('World');
+    controller.close();
+  }
+});
+```
+
+### WebSocket API
+
+The [WebSocket API](/apis/websockets) enables real-time bidirectional communication between clients and servers.
+
+```javascript
+const pair = new WebSocketPair();
+pair[1].accept();
+pair[1].send('Connected');
+```
+
+### Cache API
+
+The [Cache API](/apis/cache) provides programmatic control over HTTP caching.
+
+```javascript
+const cache = caches.default;
+await cache.put(request, response);
+const cached = await cache.match(request);
+```
+
+### Crypto API
+
+The [Crypto API](/apis/crypto) implements the Web Crypto standard for cryptographic operations.
+
+```javascript
+const hash = await crypto.subtle.digest(
+  'SHA-256',
+  new TextEncoder().encode('data')
+);
+```
+
+### Encoding APIs
+
+The [Encoding APIs](/apis/encoding) provide text encoding and decoding functionality.
+
+```javascript
+const encoder = new TextEncoder();
+const bytes = encoder.encode('Hello World');
+
+const decoder = new TextDecoder();
+const text = decoder.decode(bytes);
+```
+
+## Storage APIs
+
+Workerd extends web standards with storage APIs:
+
+### KV storage
+
+[KV storage](/apis/kv) provides a key-value store for your applications.
+
+```javascript
+await env.MY_KV.put('key', 'value');
+const value = await env.MY_KV.get('key');
+```
+
+### Durable Objects
+
+[Durable Objects](/apis/durable-objects) provide strongly consistent, coordinated state.
+
+```javascript
+export class Counter {
+  constructor(state, env) {
+    this.state = state;
+  }
+
+  async fetch(request) {
+    let count = (await this.state.storage.get('count')) || 0;
+    await this.state.storage.put('count', ++count);
+    return new Response(count);
+  }
+}
+```
+
+### R2 storage
+
+[R2 storage](/apis/r2) provides object storage with an S3-compatible API.
+
+```javascript
+await env.MY_BUCKET.put('file.txt', 'contents');
+const object = await env.MY_BUCKET.get('file.txt');
+const text = await object.text();
+```
+
+## Architecture
+
+Workerd's runtime APIs are implemented in C++ with JavaScript bindings through the JSG (JavaScript Glue) layer. This architecture provides:
+
+- **Performance**: Native C++ implementations for critical operations
+- **Compatibility**: Adherence to web standards where applicable
+- **Extensions**: Additional APIs beyond web standards for serverless use cases
+- **Type safety**: TypeScript definitions generated from C++ implementations
+
+## API organization
+
+The runtime APIs are organized in the source code under `src/workerd/api/`:
+
+- `http.h` / `http.c++` - Fetch API (Request, Response, fetch)
+- `streams/` - Streams API implementations
+- `web-socket.h` / `web-socket.c++` - WebSocket API
+- `cache.h` / `cache.c++` - Cache API
+- `kv.h` / `kv.c++` - KV storage API
+- `actor-state.h` / `actor-state.c++` - Durable Objects storage
+- `r2-bucket.h` / `r2-bucket.c++` - R2 storage API
+- `crypto/` - Web Crypto API implementations
+- `encoding.h` / `encoding.c++` - Text encoding APIs
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Fetch API" icon="arrow-up-right-from-square" href="/apis/fetch">
+    Learn about HTTP requests and responses
+  </Card>
+  <Card title="Streams API" icon="water" href="/apis/streams">
+    Process data efficiently with streams
+  </Card>
+  <Card title="Durable Objects" icon="database" href="/apis/durable-objects">
+    Build stateful applications
+  </Card>
+  <Card title="R2 storage" icon="box" href="/apis/r2">
+    Store and retrieve objects
+  </Card>
+</CardGroup>

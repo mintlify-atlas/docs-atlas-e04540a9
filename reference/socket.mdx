@@ -1,0 +1,138 @@
+---
+title: Socket schema
+description: Socket configuration schema for listening on network addresses
+---
+
+The `Socket` struct defines a network socket on which the server will listen and expose services.
+
+## Structure
+
+<ParamField path="name" type="Text" required>
+  Unique socket name. Can be used on the command line to override the socket's address:
+  
+  - `--socket-addr <name>=<addr>`
+  - `--socket-fd <name>=<fd>`
+</ParamField>
+
+<ParamField path="address" type="Text">
+  Address/port on which this socket will listen. If not specified, must be provided via command-line flag.
+  
+  **Examples:**
+  - `*:80`: Listen on port 80 on all local IPv4 and IPv6 interfaces
+  - `1.2.3.4`: Listen on specific IPv4 address on default port
+  - `1.2.3.4:80`: Listen on specific IPv4 address and port
+  - `1234:5678::abcd`: Listen on specific IPv6 address on default port
+  - `[1234:5678::abcd]:80`: Listen on specific IPv6 address and port
+  - `unix:/path/to/socket`: Listen on Unix socket
+  - `unix-abstract:name`: On Linux, listen on abstract Unix socket
+  - `example.com:80`: DNS lookup to determine address
+</ParamField>
+
+<ParamField path="service" type="ServiceDesignator" required>
+  Service name which should handle requests on this socket.
+</ParamField>
+
+## Protocol configuration
+
+Each socket must specify one of the following protocols:
+
+### HTTP
+
+<ParamField path="http" type="HttpOptions">
+  Serve unencrypted HTTP.
+</ParamField>
+
+<ParamField path="http.style" type="Style" default="host">
+  HTTP style:
+  
+  - `host`: Normal HTTP (path in request line, separate Host header)
+  - `proxy`: HTTP proxy protocol (full URL in request line)
+</ParamField>
+
+<ParamField path="http.forwardedProtoHeader" type="Text">
+  Header name (e.g., `X-Forwarded-Proto`) that specifies the original protocol (`http` or `https`) when behind a reverse proxy.
+</ParamField>
+
+<ParamField path="http.cfBlobHeader" type="Text">
+  Header name for encoding/parsing the `request.cf` object as JSON.
+</ParamField>
+
+<ParamField path="http.injectRequestHeaders" type="List<Header>">
+  Headers automatically injected into all requests. Useful for adding authorization tokens.
+</ParamField>
+
+<ParamField path="http.injectResponseHeaders" type="List<Header>">
+  Headers automatically injected into all responses.
+</ParamField>
+
+### HTTPS
+
+<ParamField path="https" type="group">
+  Serve encrypted HTTPS.
+  
+  - `options`: HttpOptions (same as http)
+  - `tlsOptions`: TlsOptions (TLS configuration)
+</ParamField>
+
+<ParamField path="https.tlsOptions.keypair" type="Keypair" required>
+  Private key and certificate chain.
+  
+  - `privateKey`: PEM format (PKCS8, traditional RSA/DSA)
+  - `certificateChain`: PEM format, starting with leaf certificate
+  
+  Use Cap'n Proto's `embed` directive to read from files.
+</ParamField>
+
+<ParamField path="https.tlsOptions.requireClientCerts" type="Bool" default="false">
+  If true, reject connections without client certificates signed by trusted CAs.
+</ParamField>
+
+<ParamField path="https.tlsOptions.trustBrowserCas" type="Bool" default="false">
+  If true, trust certificates signed by browser-trusted CAs. Set true for public internet connections.
+</ParamField>
+
+<ParamField path="https.tlsOptions.trustedCertificates" type="List<Text>">
+  Additional CA certificates to trust, in PEM format.
+</ParamField>
+
+<ParamField path="https.tlsOptions.minVersion" type="Version" default="goodDefault">
+  Minimum TLS version:
+  
+  - `goodDefault`: Maintainer-chosen default (recommended)
+  - `ssl3`, `tls1Dot0`, `tls1Dot1`, `tls1Dot2`, `tls1Dot3`
+</ParamField>
+
+<ParamField path="https.tlsOptions.cipherList" type="Text">
+  OpenSSL cipher list string. Generally only override for extreme compatibility needs or to quickly disable a broken algorithm.
+</ParamField>
+
+## Example
+
+```capnp
+sockets = [
+  ( name = "http",
+    address = "*:8080",
+    http = (),
+    service = "main"
+  ),
+  ( name = "https",
+    address = "*:8443",
+    https = (
+      options = (),
+      tlsOptions = (
+        keypair = (
+          privateKey = embed "server-key.pem",
+          certificateChain = embed "server-cert.pem"
+        ),
+        trustBrowserCas = true
+      )
+    ),
+    service = "main"
+  ),
+  ( name = "internal",
+    address = "unix:/var/run/workerd.sock",
+    http = (),
+    service = "admin"
+  )
+]
+```

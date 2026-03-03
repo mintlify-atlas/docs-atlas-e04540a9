@@ -1,0 +1,302 @@
+---
+title: Global scope
+description: Global objects and functions available in the workerd runtime
+---
+
+The workerd runtime provides a rich set of global APIs that are automatically available in your workers without requiring imports.
+
+## Global objects
+
+<ParamField path="console" type="Console">
+  Console logging methods for debugging and output.
+  
+  Methods: `log()`, `debug()`, `info()`, `warn()`, `error()`, `trace()`, `dir()`, `dirxml()`, `table()`, `time()`, `timeEnd()`, `timeLog()`, `group()`, `groupEnd()`, `groupCollapsed()`, `assert()`, `count()`, `countReset()`, `clear()`
+</ParamField>
+
+<ParamField path="crypto" type="Crypto">
+  Cryptographic operations via the Web Crypto API.
+  
+  Properties:
+  - `subtle`: SubtleCrypto interface for advanced cryptographic operations
+  - `getRandomValues()`: Generate cryptographically strong random values
+  - `randomUUID()`: Generate a random UUID
+  
+  See [Crypto API](/reference/crypto-api) for details.
+</ParamField>
+
+<ParamField path="caches" type="CacheStorage">
+  Cache API for storing HTTP responses.
+  
+  - `default`: Default cache
+  - `open(name)`: Open a named cache
+</ParamField>
+
+<ParamField path="scheduler" type="Scheduler">
+  Task scheduling interface.
+  
+  - `wait(delay)`: Create a promise that resolves after a delay
+  - `wait(delay, options)`: Wait with abort signal support
+</ParamField>
+
+<ParamField path="performance" type="Performance">
+  Performance timing and measurement.
+  
+  - `now()`: High-resolution timestamp
+  - `timeOrigin`: Time origin as DOMHighResTimeStamp
+</ParamField>
+
+<ParamField path="navigator" type="Navigator">
+  Navigator object with user agent information.
+  
+  - `userAgent`: User agent string
+</ParamField>
+
+## Global functions
+
+<ParamField path="fetch()" type="function">
+  Make HTTP requests.
+  
+  ```typescript
+  function fetch(
+    input: RequestInfo,
+    init?: RequestInit
+  ): Promise<Response>
+  ```
+  
+  See [Fetch API](/reference/fetch-api) for details.
+</ParamField>
+
+<ParamField path="addEventListener()" type="function">
+  Register event listeners for worker events.
+  
+  ```typescript
+  function addEventListener(
+    type: string,
+    listener: EventListener
+  ): void
+  ```
+  
+  Supported events: `fetch`, `scheduled`, `queue`, `alarm`, `trace`, `tail`
+</ParamField>
+
+<ParamField path="removeEventListener()" type="function">
+  Remove previously registered event listeners.
+</ParamField>
+
+<ParamField path="dispatchEvent()" type="function">
+  Dispatch a custom event.
+</ParamField>
+
+<ParamField path="atob()" type="function">
+  Decode a base64-encoded string.
+  
+  ```typescript
+  function atob(data: string): string
+  ```
+</ParamField>
+
+<ParamField path="btoa()" type="function">
+  Encode a string to base64.
+  
+  ```typescript
+  function btoa(data: string): string
+  ```
+</ParamField>
+
+<ParamField path="setTimeout()" type="function">
+  Schedule a function to run after a delay.
+  
+  ```typescript
+  function setTimeout(
+    handler: TimerHandler,
+    timeout?: number,
+    ...arguments: any[]
+  ): number
+  ```
+</ParamField>
+
+<ParamField path="clearTimeout()" type="function">
+  Cancel a timer created with setTimeout.
+</ParamField>
+
+<ParamField path="setInterval()" type="function">
+  Schedule a function to run repeatedly at intervals.
+  
+  ```typescript
+  function setInterval(
+    handler: TimerHandler,
+    timeout?: number,
+    ...arguments: any[]
+  ): number
+  ```
+</ParamField>
+
+<ParamField path="clearInterval()" type="function">
+  Cancel a timer created with setInterval.
+</ParamField>
+
+<ParamField path="queueMicrotask()" type="function">
+  Queue a microtask to be executed.
+  
+  ```typescript
+  function queueMicrotask(callback: VoidFunction): void
+  ```
+</ParamField>
+
+<ParamField path="structuredClone()" type="function">
+  Create a deep copy of a value using the structured clone algorithm.
+  
+  ```typescript
+  function structuredClone<T>(
+    value: T,
+    options?: StructuredSerializeOptions
+  ): T
+  ```
+</ParamField>
+
+## Global constructors
+
+<ParamField path="Request" type="constructor">
+  Represents an HTTP request.
+  
+  See [Fetch API](/reference/fetch-api) for details.
+</ParamField>
+
+<ParamField path="Response" type="constructor">
+  Represents an HTTP response.
+  
+  See [Fetch API](/reference/fetch-api) for details.
+</ParamField>
+
+<ParamField path="Headers" type="constructor">
+  Represents HTTP headers.
+</ParamField>
+
+<ParamField path="URL" type="constructor">
+  Parse and manipulate URLs.
+  
+  ```typescript
+  new URL(url: string, base?: string | URL)
+  ```
+</ParamField>
+
+<ParamField path="URLSearchParams" type="constructor">
+  Parse and manipulate URL query strings.
+</ParamField>
+
+<ParamField path="ReadableStream" type="constructor">
+  Represents a readable stream of data.
+  
+  See [Streams API](/reference/streams-api) for details.
+</ParamField>
+
+<ParamField path="WritableStream" type="constructor">
+  Represents a writable stream of data.
+  
+  See [Streams API](/reference/streams-api) for details.
+</ParamField>
+
+<ParamField path="TransformStream" type="constructor">
+  Represents a transform stream that can modify data.
+  
+  See [Streams API](/reference/streams-api) for details.
+</ParamField>
+
+<ParamField path="WebSocket" type="constructor">
+  WebSocket client for bidirectional communication.
+  
+  See [WebSocket API](/reference/websocket-api) for details.
+</ParamField>
+
+<ParamField path="WebSocketPair" type="constructor">
+  Create a pair of connected WebSocket objects.
+</ParamField>
+
+<ParamField path="Event" type="constructor">
+  Base class for events.
+</ParamField>
+
+<ParamField path="EventTarget" type="constructor">
+  Base class for objects that can receive events.
+</ParamField>
+
+<ParamField path="AbortController" type="constructor">
+  Create an abort signal for cancellable operations.
+</ParamField>
+
+<ParamField path="AbortSignal" type="constructor">
+  Signal for cancelling asynchronous operations.
+</ParamField>
+
+<ParamField path="TextEncoder" type="constructor">
+  Encode strings to UTF-8 byte arrays.
+</ParamField>
+
+<ParamField path="TextDecoder" type="constructor">
+  Decode byte arrays to strings.
+</ParamField>
+
+<ParamField path="Blob" type="constructor">
+  Represents immutable binary data.
+</ParamField>
+
+<ParamField path="File" type="constructor">
+  Represents a file with name and metadata.
+</ParamField>
+
+<ParamField path="FormData" type="constructor">
+  Represents HTML form data.
+</ParamField>
+
+## Example usage
+
+```javascript
+// Using global fetch
+const response = await fetch('https://api.example.com/data');
+const data = await response.json();
+
+// Using crypto
+const uuid = crypto.randomUUID();
+const randomBytes = new Uint8Array(16);
+crypto.getRandomValues(randomBytes);
+
+// Using console
+console.log('Worker started');
+console.error('Something went wrong', error);
+
+// Using timers
+setTimeout(() => {
+  console.log('Delayed execution');
+}, 1000);
+
+// Using streams
+const { readable, writable } = new TransformStream();
+```
+
+## Module syntax
+
+For ES modules syntax, export handlers from your main module:
+
+```javascript
+export default {
+  async fetch(request, env, ctx) {
+    return new Response('Hello World!');
+  },
+  
+  async scheduled(event, env, ctx) {
+    // Handle scheduled events
+  }
+}
+```
+
+## Service worker syntax
+
+For service worker syntax, use addEventListener:
+
+```javascript
+addEventListener('fetch', event => {
+  event.respondWith(
+    new Response('Hello World!')
+  );
+});
+```

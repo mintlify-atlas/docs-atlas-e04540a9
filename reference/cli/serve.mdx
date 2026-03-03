@@ -1,0 +1,235 @@
+---
+title: serve command
+description: Run the workerd server with a configuration file
+---
+
+The `serve` command starts the workerd server and serves requests based on the provided configuration.
+
+## Usage
+
+```bash
+workerd serve <config-file> [const-name] [options]
+```
+
+## Arguments
+
+<ParamField path="config-file" type="string" required>
+  Path to the configuration file. Can be:
+  
+  - A Cap'n Proto text file (`.capnp`)
+  - A binary Cap'n Proto file (with `--binary` flag)
+  - `-` to read from stdin (requires `--binary`)
+</ParamField>
+
+<ParamField path="const-name" type="string">
+  Name of the Config constant to use from the config file. Required if the file defines multiple Config constants.
+  
+  For nested constants, use dot notation: `parentScope.constantName`
+</ParamField>
+
+## Options
+
+### Configuration parsing
+
+<ParamField path="-I, --import-path" type="<dir>">
+  Add a directory to the list of directories searched for non-relative imports (imports starting with `/`).
+  
+  Can be specified multiple times.
+  
+  ```bash
+  workerd serve config.capnp -I /usr/local/share/capnp -I ./schemas
+  ```
+</ParamField>
+
+<ParamField path="-b, --binary" type="flag">
+  Indicates that the configuration file is an encoded binary Cap'n Proto message rather than text format.
+  
+  Useful when driving workerd from higher-level tooling that generates binary configs.
+  
+  ```bash
+  workerd serve config.bin --binary
+  ```
+</ParamField>
+
+### Socket configuration
+
+<ParamField path="-s, --socket-addr" type="<name>=<addr>">
+  Override the socket named `<name>` to bind to the address `<addr>` instead of the address specified in the config file.
+  
+  ```bash
+  workerd serve config.capnp --socket-addr http=*:8080
+  ```
+</ParamField>
+
+<ParamField path="-S, --socket-fd" type="<name>=<fd>">
+  Override the socket named `<name>` to listen on the already-open file descriptor `<fd>` instead of the address specified in the config file.
+  
+  ```bash
+  workerd serve config.capnp --socket-fd http=3
+  ```
+</ParamField>
+
+### Service overrides
+
+<ParamField path="-d, --directory-path" type="<name>=<path>">
+  Override the directory named `<name>` to point to `<path>` instead of the path specified in the config file.
+  
+  ```bash
+  workerd serve config.capnp --directory-path static=/var/www
+  ```
+</ParamField>
+
+<ParamField path="-e, --external-addr" type="<name>=<addr>">
+  Override the external service named `<name>` to connect to the address `<addr>` instead of the address specified in the config file.
+  
+  ```bash
+  workerd serve config.capnp --external-addr backend=10.0.0.100:8080
+  ```
+</ParamField>
+
+### Development features
+
+<ParamField path="-w, --watch" type="flag">
+  Watch configuration files and the server binary. Automatically reload when changes are detected.
+  
+  Useful for development, but not recommended in production.
+  
+  ```bash
+  workerd serve config.capnp --watch
+  ```
+</ParamField>
+
+<ParamField path="-i, --inspector-addr" type="<addr>">
+  Enable the Chrome DevTools inspector protocol on the specified address.
+  
+  ```bash
+  workerd serve config.capnp --inspector-addr localhost:9229
+  ```
+</ParamField>
+
+<ParamField path="--control-fd" type="<fd>">
+  Enable sending control messages on the specified file descriptor. Currently reports the port each socket is listening on when ready.
+  
+  ```bash
+  workerd serve config.capnp --control-fd 4
+  ```
+</ParamField>
+
+<ParamField path="--debug-port" type="<addr>">
+  Listen on the specified address for debug RPC connections. Exposes a privileged interface allowing access to all services in the process.
+  
+  For use by Miniflare and local development only.
+  
+  ```bash
+  workerd serve config.capnp --debug-port localhost:9230
+  ```
+</ParamField>
+
+### Python support
+
+<ParamField path="--pyodide-package-disk-cache-dir" type="<path>">
+  Use the specified path as a disk cache to avoid repeatedly fetching Python packages from the internet.
+  
+  ```bash
+  workerd serve config.capnp --pyodide-package-disk-cache-dir ./cache/packages
+  ```
+</ParamField>
+
+<ParamField path="--pyodide-bundle-disk-cache-dir" type="<path>">
+  Use the specified path as a disk cache to avoid repeatedly fetching Pyodide bundles from the internet.
+  
+  ```bash
+  workerd serve config.capnp --pyodide-bundle-disk-cache-dir ./cache/pyodide
+  ```
+</ParamField>
+
+<ParamField path="--python-save-snapshot" type="flag">
+  Save a dedicated snapshot to the disk cache.
+</ParamField>
+
+<ParamField path="--python-save-baseline-snapshot" type="flag">
+  Save a baseline snapshot to the disk cache.
+</ParamField>
+
+<ParamField path="--python-load-snapshot" type="<path>">
+  Load a snapshot from the Python snapshot directory.
+</ParamField>
+
+<ParamField path="--python-snapshot-dir" type="<path>">
+  Set the Python snapshot directory.
+</ParamField>
+
+### Advanced options
+
+<ParamField path="--experimental" type="flag">
+  Permit the use of experimental features which may break backwards compatibility in a future release.
+  
+  ```bash
+  workerd serve config.capnp --experimental
+  ```
+</ParamField>
+
+<ParamField path="-p, --perfetto-trace" type="<path>=<categories>">
+  Enable Perfetto tracing output to the specified file with the given trace categories.
+  
+  Only available if workerd was built with Perfetto support.
+  
+  ```bash
+  workerd serve config.capnp --perfetto-trace trace.pftrace=workerd,v8
+  ```
+</ParamField>
+
+## Examples
+
+### Basic usage
+
+```bash
+# Serve with default configuration
+workerd serve config.capnp
+
+# Serve with named constant
+workerd serve config.capnp myConfig
+
+# Serve with custom socket address
+workerd serve config.capnp --socket-addr http=0.0.0.0:8080
+```
+
+### Development workflow
+
+```bash
+# Watch for changes and enable inspector
+workerd serve config.capnp --watch --inspector-addr localhost:9229
+```
+
+### Binary configuration
+
+```bash
+# From file
+workerd serve config.bin --binary
+
+# From stdin
+cat config.bin | workerd serve - --binary
+```
+
+### Multiple overrides
+
+```bash
+workerd serve config.capnp \
+  --socket-addr http=*:8080 \
+  --socket-addr https=*:8443 \
+  --directory-path static=/var/www \
+  --external-addr backend=10.0.0.100:8080
+```
+
+## Signal handling
+
+The server responds to signals:
+
+- **SIGTERM**: Gracefully drain connections and shut down
+- **SIGINT** (Ctrl+C): Immediate shutdown
+
+## Exit codes
+
+- **0**: Successful execution
+- **1**: Configuration error or runtime error
+- **Other**: System-specific error codes

@@ -1,0 +1,201 @@
+---
+title: Binding schema
+description: Binding types that provide workers with access to external resources
+---
+
+Bindings give workers access to external resources and configuration settings. For ES modules syntax, bindings are delivered via the `env` object. For service worker syntax, bindings appear as global variables.
+
+## Structure
+
+<ParamField path="name" type="Text" required>
+  Name of the binding. Becomes the property name in `env` (ES modules) or the global variable name (service workers).
+</ParamField>
+
+## Binding types
+
+### Simple values
+
+<ParamField path="text" type="Text">
+  A string value.
+</ParamField>
+
+<ParamField path="data" type="Data">
+  An ArrayBuffer.
+</ParamField>
+
+<ParamField path="json" type="Text">
+  A value parsed from JSON.
+</ParamField>
+
+### Service bindings
+
+<ParamField path="service" type="ServiceDesignator">
+  Binding to a named service (possibly another worker).
+  
+  ```capnp
+  bindings = [
+    (name = "BACKEND", service = "my-service")
+  ]
+  ```
+</ParamField>
+
+### Durable Objects
+
+<ParamField path="durableObjectNamespace" type="DurableObjectNamespaceDesignator">
+  Binding to a Durable Object namespace.
+  
+  In the common case where this refers to a class in the same worker, you can specify just a string:
+  
+  ```capnp
+  bindings = [
+    (name = "COUNTER", durableObjectNamespace = "Counter")
+  ]
+  ```
+  
+  - `className`: Exported class name implementing the Durable Object
+  - `serviceName`: Service name defining the class (optional, defaults to current worker)
+</ParamField>
+
+<ParamField path="durableObjectClass" type="ServiceDesignator">
+  A Durable Object class binding without an actual storage namespace. Used to implement facets.
+</ParamField>
+
+### Storage services
+
+<ParamField path="kvNamespace" type="ServiceDesignator">
+  A KV namespace. Operations are converted to HTTP requests to the named service.
+</ParamField>
+
+<ParamField path="r2Bucket" type="ServiceDesignator">
+  An R2 bucket binding. Operations are converted to HTTP requests.
+</ParamField>
+
+<ParamField path="r2Admin" type="ServiceDesignator">
+  An R2 admin API binding.
+</ParamField>
+
+### Queues and events
+
+<ParamField path="queue" type="ServiceDesignator">
+  A Queue binding. Operations are converted to HTTP requests to the named service.
+</ParamField>
+
+<ParamField path="analyticsEngine" type="ServiceDesignator">
+  Analytics Engine binding. Allows workers to store information through Analytics Engine Events.
+  
+  Requires `--experimental` flag.
+</ParamField>
+
+### Database connections
+
+<ParamField path="hyperdrive" type="group">
+  Hyperdrive binding for Postgres database caching and pooling.
+  
+  - `designator`: ServiceDesignator
+  - `database`: Database name
+  - `user`: Username
+  - `password`: Password
+  - `scheme`: Connection scheme
+</ParamField>
+
+### WebAssembly and crypto
+
+<ParamField path="wasmModule" type="Data">
+  A WebAssembly module. The binding is a `WebAssembly.Module` instance. Only supported in service worker syntax.
+  
+  **Deprecated**: Use ES modules syntax with WASM modules instead.
+</ParamField>
+
+<ParamField path="cryptoKey" type="CryptoKey">
+  A CryptoKey instance for use with the WebCrypto API.
+  
+  By setting `extractable = false`, you prevent the worker from accessing raw key material; the key can only be used in WebCrypto operations.
+  
+  Fields:
+  - `raw`, `hex`, `base64`: Raw key material (for symmetric keys)
+  - `pkcs8`: Private key in PEM-encoded PKCS#8 format
+  - `spki`: Public key in PEM-encoded SPKI format
+  - `jwk`: Key in JSON format
+  - `algorithm`: Algorithm name or JSON object
+  - `extractable`: Allow worker to export key material (default: false)
+  - `usages`: List of permitted operations (`encrypt`, `decrypt`, `sign`, `verify`, `deriveKey`, `deriveBits`, `wrapKey`, `unwrapKey`)
+</ParamField>
+
+### Advanced bindings
+
+<ParamField path="wrapped" type="WrappedBinding">
+  Wraps a collection of inner bindings with common API functionality.
+  
+  - `moduleName`: Internal wrapper module name
+  - `entrypoint`: Function name to call (default: "default")
+  - `innerBindings`: List of bindings passed to wrapper function
+</ParamField>
+
+<ParamField path="fromEnvironment" type="Text">
+  Takes the value from a system environment variable. The binding value is `null` if the environment variable is not set.
+</ParamField>
+
+<ParamField path="unsafeEval" type="Void">
+  Enables access to the UnsafeEval API.
+</ParamField>
+
+<ParamField path="memoryCache" type="group">
+  In-memory cache binding. Multiple isolates can access the same cache within the same process.
+  
+  - `id`: Cache identifier
+  - `limits`: MemoryCacheLimits
+    - `maxKeys`: Maximum number of keys
+    - `maxValueSize`: Maximum size of a single value
+    - `maxTotalValueSize`: Maximum total size of all values
+</ParamField>
+
+<ParamField path="workerLoader" type="group">
+  Dynamically load workers from code at runtime. Acts as a cache, automatically unloading unused workers.
+  
+  - `id`: Optional identifier for sharing across multiple bindings
+</ParamField>
+
+<ParamField path="workerdDebugPort" type="Void">
+  Provides a `connect()` method to dynamically connect to any workerd instance's debug port via WorkerdDebugPort RPC interface.
+  
+  For local development and testing only.
+</ParamField>
+
+### Parameter bindings
+
+<ParamField path="parameter" type="group">
+  Indicates the worker requires a binding of the given type, but it won't be specified here. Another worker can inherit this worker and fill in the binding.
+  
+  - `type`: Expected type of this parameter
+  - `optional`: If true, derived workers need not specify it (default: false)
+</ParamField>
+
+## Example
+
+```capnp
+bindings = [
+  ( name = "API_KEY",
+    text = "secret-key-value"
+  ),
+  ( name = "CONFIG",
+    json = "{\"timeout\": 30}"
+  ),
+  ( name = "BACKEND",
+    service = "backend-service"
+  ),
+  ( name = "COUNTER",
+    durableObjectNamespace = "Counter"
+  ),
+  ( name = "KV",
+    kvNamespace = "kv-service"
+  ),
+  ( name = "SECRET_KEY",
+    cryptoKey = (
+      raw = embed "secret.key",
+      algorithm = (name = "AES-GCM"),
+      extractable = false,
+      usages = ["encrypt", "decrypt"]
+    )
+  )
+]
+```

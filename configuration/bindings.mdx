@@ -1,0 +1,490 @@
+---
+title: Capability bindings
+description: Grant workers access to services, data, and external resources through bindings
+---
+
+Bindings are how workers access external resources and configuration. Each binding gives the worker a JavaScript API object that provides access to a specific capability. This capability-based approach makes it clear what each worker can access and prevents SSRF attacks.
+
+## How bindings work
+
+Bindings appear differently depending on your worker syntax:
+
+- **ES modules**: Bindings are properties on the `env` object passed to handlers
+- **Service workers**: Bindings are global variables
+
+```javascript
+// ES modules syntax
+export default {
+  async fetch(request, env, ctx) {
+    // Access bindings via env object
+    const apiKey = env.API_KEY;
+    const response = await env.backend.fetch(request);
+    return response;
+  }
+};
+
+// Service worker syntax
+addEventListener('fetch', event => {
+  // Access bindings as globals
+  const apiKey = API_KEY;
+  const response = await backend.fetch(request);
+  event.respondWith(response);
+});
+```
+
+## Defining bindings
+
+Bindings are defined in the `bindings` list of your worker configuration:
+
+```capnp
+const myWorker :Workerd.Worker = (
+  modules = [
+    (name = "index.js", esModule = embed "index.js"),
+  ],
+  compatibilityDate = "2023-02-28",
+
+  bindings = [
+    (name = "API_KEY", text = "secret-value"),
+    (name = "backend", service = "backend-api"),
+    (name = "DATABASE", durableObjectNamespace = "Counter"),
+  ],
+);
+```
+
+## Binding types
+
+### Simple data bindings
+
+These bindings provide static data to your worker:
+
+<ParamField path="text" type="Text">
+  A string value.
+
+  ```capnp
+  (name = "API_KEY", text = "my-secret-key"),
+  (name = "ENVIRONMENT", text = "production"),
+  ```
+
+  ```javascript
+  const apiKey = env.API_KEY;  // "my-secret-key"
+  ```
+</ParamField>
+
+<ParamField path="data" type="Data">
+  Binary data as an ArrayBuffer.
+
+  ```capnp
+  (name = "SECRET_BYTES", data = embed "secret.bin"),
+  ```
+
+  ```javascript
+  const bytes = env.SECRET_BYTES;  // ArrayBuffer
+  ```
+</ParamField>
+
+<ParamField path="json" type="Text">
+  JSON data, parsed into a JavaScript object.
+
+  ```capnp
+  (name = "CONFIG", json = embed "config.json"),
+  (name = "SETTINGS", json = "{\"debug\":true}"),
+  ```
+
+  ```javascript
+  const config = env.CONFIG;  // Parsed object
+  console.log(config.debug);  // true
+  ```
+</ParamField>
+
+<ParamField path="wasmModule" type="Data">
+  WebAssembly module instance. Only supported in service workers syntax.
+
+  <Warning>
+    Deprecated. Use ES modules syntax and embed Wasm modules as modules instead.
+  </Warning>
+
+  ```capnp
+  (name = "WASM", wasmModule = embed "module.wasm"),
+  ```
+</ParamField>
+
+### Cryptographic key binding
+
+<ParamField path="cryptoKey" type="CryptoKey">
+  A CryptoKey instance for WebCrypto API operations. You can prevent the worker from extracting raw key material by setting `extractable = false`.
+
+  ```capnp
+  (name = "SIGNING_KEY", cryptoKey = (
+    raw = embed "key.bin",
+    algorithm = (name = "HMAC"),
+    extractable = false,
+    usages = ["sign", "verify"],
+  )),
+  ```
+
+  Key formats:
+  - `raw`: Raw key material
+  - `hex`: Hex-encoded key
+  - `base64`: Base64-encoded key
+  - `pkcs8`: Private key in PEM-encoded PKCS#8
+  - `spki`: Public key in PEM-encoded SPKI
+  - `jwk`: Key in JSON format
+
+  Algorithm:
+  - `name`: Just a name like `"AES-GCM"`
+  - `json`: Object encoded as JSON
+
+  Usage values: `encrypt`, `decrypt`, `sign`, `verify`, `deriveKey`, `deriveBits`, `wrapKey`, `unwrapKey`
+
+  ```javascript
+  const signature = await crypto.subtle.sign(
+    { name: 'HMAC' },
+    env.SIGNING_KEY,
+    data
+  );
+  ```
+</ParamField>
+
+### Service bindings
+
+<ParamField path="service" type="ServiceDesignator">
+  Binding to a named service (worker, external server, or network).
+
+  ```capnp
+  (name = "backend", service = "backend-api"),
+  (name = "admin", service = (name = "api-worker", entrypoint = "admin")),
+  ```
+
+  ```javascript
+  // Call another worker
+  const response = await env.backend.fetch(request);
+
+  // Call with custom request
+  const response = await env.backend.fetch('https://api.example.com/data');
+  ```
+</ParamField>
+
+### Durable Object bindings
+
+<ParamField path="durableObjectNamespace" type="DurableObjectNamespaceDesignator">
+  Binding to a Durable Object namespace. In the common case of a class in the same worker, you can specify just the class name as a string.
+
+  ```capnp
+  (name = "COUNTER", durableObjectNamespace = "Counter"),
+  (name = "ROOMS", durableObjectNamespace = (className = "ChatRoom")),
+  ```
+
+  ```javascript
+  // Get an object ID
+  const id = env.COUNTER.idFromName("global");
+  
+  // Get the object stub
+  const counter = env.COUNTER.get(id);
+  
+  // Call methods
+  const response = await counter.fetch(request);
+  ```
+</ParamField>
+
+<ParamField path="durableObjectClass" type="ServiceDesignator">
+  A Durable Object class binding without a storage namespace. Used to implement facets.
+
+  ```capnp
+  (name = "FACET", durableObjectClass = "MyFacet"),
+  ```
+</ParamField>
+
+### Storage bindings
+
+<ParamField path="kvNamespace" type="ServiceDesignator">
+  KV namespace binding. Requests are converted to HTTP requests targeting the service.
+
+  ```capnp
+  (name = "KV", kvNamespace = "kv-service"),
+  ```
+
+  ```javascript
+  // KV operations
+  await env.KV.put("key", "value");
+  const value = await env.KV.get("key");
+  await env.KV.delete("key");
+  ```
+</ParamField>
+
+<ParamField path="r2Bucket" type="ServiceDesignator">
+  R2 bucket binding for object storage.
+
+  ```capnp
+  (name = "BUCKET", r2Bucket = "r2-service"),
+  ```
+
+  ```javascript
+  // R2 operations
+  await env.BUCKET.put("file.txt", "content");
+  const object = await env.BUCKET.get("file.txt");
+  await env.BUCKET.delete("file.txt");
+  ```
+</ParamField>
+
+<ParamField path="r2Admin" type="ServiceDesignator">
+  R2 admin API binding for bucket management.
+
+  ```capnp
+  (name = "R2_ADMIN", r2Admin = "r2-admin-service"),
+  ```
+</ParamField>
+
+### Queue binding
+
+<ParamField path="queue" type="ServiceDesignator">
+  Queue binding for message queuing.
+
+  ```capnp
+  (name = "QUEUE", queue = "queue-service"),
+  ```
+
+  ```javascript
+  // Send messages
+  await env.QUEUE.send({ data: "message" });
+  await env.QUEUE.sendBatch([{ body: "msg1" }, { body: "msg2" }]);
+  ```
+</ParamField>
+
+### Analytics Engine binding
+
+<ParamField path="analyticsEngine" type="ServiceDesignator">
+  Analytics Engine binding for storing analytics events. Requires `--experimental` flag.
+
+  ```capnp
+  (name = "ANALYTICS", analyticsEngine = "analytics-service"),
+  ```
+
+  ```javascript
+  env.ANALYTICS.writeDataPoint({
+    indexes: ['user:123'],
+    doubles: [response_time],
+    blobs: ['GET /api'],
+  });
+  ```
+</ParamField>
+
+### Hyperdrive binding
+
+<ParamField path="hyperdrive" type="group">
+  Hyperdrive binding for PostgreSQL connection pooling and caching.
+
+  ```capnp
+  (name = "DB", hyperdrive = (
+    designator = "hyperdrive-service",
+    database = "mydb",
+    user = "dbuser",
+    password = "dbpass",
+    scheme = "postgres",
+  )),
+  ```
+
+  ```javascript
+  // Use with postgres client
+  const client = new Client({ connectionString: env.DB.connectionString });
+  await client.connect();
+  ```
+</ParamField>
+
+### Memory cache binding
+
+<ParamField path="memoryCache" type="group">
+  In-memory cache shared across isolates in the same process.
+
+  ```capnp
+  (name = "CACHE", memoryCache = (
+    id = "shared-cache",
+    limits = (
+      maxKeys = 1000,
+      maxValueSize = 1048576,  # 1 MiB
+      maxTotalValueSize = 10485760,  # 10 MiB
+    ),
+  )),
+  ```
+
+  ```javascript
+  // Cache operations (simplified API)
+  await env.CACHE.put("key", value);
+  const value = await env.CACHE.get("key");
+  ```
+</ParamField>
+
+### Advanced bindings
+
+<ParamField path="fromEnvironment" type="Text">
+  Takes the value from a system environment variable. The binding value is `null` if the environment variable isn't set.
+
+  ```capnp
+  (name = "NODE_ENV", fromEnvironment = "NODE_ENV"),
+  ```
+
+  ```javascript
+  const nodeEnv = env.NODE_ENV;  // Value from $NODE_ENV
+  ```
+</ParamField>
+
+<ParamField path="wrapped" type="WrappedBinding">
+  Wraps a collection of inner bindings in a common API wrapper. The wrapper is an internal module that exports a function accepting the inner bindings.
+
+  ```capnp
+  (name = "shop", wrapped = (
+    moduleName = "burrito-shop:binding",
+    entrypoint = "default",
+    innerBindings = [
+      (name = "recipes", json = embed "recipes.json"),
+    ],
+  )),
+  ```
+
+  The wrapper module exports a function:
+  ```javascript
+  export default function(env) {
+    // env contains innerBindings
+    return {
+      // Return API object
+    };
+  }
+  ```
+</ParamField>
+
+<ParamField path="workerLoader" type="group">
+  Binding for dynamically loading workers at runtime. Workers are cached by name.
+
+  ```capnp
+  (name = "LOADER", workerLoader = (
+    id = "worker-cache",  # Optional: share cache across bindings
+  )),
+  ```
+
+  ```javascript
+  // Load and execute worker
+  const worker = await env.LOADER.load("worker-name", workerCode);
+  const response = await worker.fetch(request);
+  ```
+</ParamField>
+
+<ParamField path="unsafeEval" type="Void">
+  Enables access to the UnsafeEval API for dynamic code evaluation.
+
+  <Warning>
+    Use with extreme caution. Dynamic code evaluation can introduce security vulnerabilities.
+  </Warning>
+
+  ```capnp
+  (name = "UNSAFE_EVAL", unsafeEval = void),
+  ```
+</ParamField>
+
+<ParamField path="workerdDebugPort" type="Void">
+  Provides a `connect()` method to dynamically connect to any workerd instance's debug port. For local development and testing only.
+
+  ```capnp
+  (name = "DEBUG_PORT", workerdDebugPort = void),
+  ```
+
+  ```javascript
+  const client = await env.DEBUG_PORT.connect("localhost:1234");
+  const fetcher = await client.getEntrypoint("service", "entrypoint");
+  ```
+</ParamField>
+
+## Parameter bindings
+
+Parameter bindings declare that a worker requires a binding but doesn't specify its value. Another worker can inherit this worker and fill in the binding.
+
+```capnp
+const baseWorker :Workerd.Worker = (
+  modules = [(name = "index.js", esModule = embed "index.js")],
+  compatibilityDate = "2023-02-28",
+  bindings = [
+    (name = "API_KEY", parameter = (type = (text = void))),
+    (name = "backend", parameter = (type = (service = void), optional = false)),
+  ],
+);
+
+const derivedWorker :Workerd.Worker = (
+  inherit = "base-worker",
+  bindings = [
+    (name = "API_KEY", text = "actual-secret-key"),
+    (name = "backend", service = "backend-api"),
+  ],
+);
+```
+
+<ParamField path="parameter" type="group">
+  Declares a required or optional parameter.
+
+  - `type`: Expected type of the parameter (text, service, durableObjectNamespace, etc.)
+  - `optional`: If `true`, derived workers need not specify it
+
+  Workers with non-optional unfilled parameters can only be used for inheritance, not invoked directly.
+</ParamField>
+
+## Complete example
+
+```capnp
+using Workerd = import "/workerd/workerd.capnp";
+
+const config :Workerd.Config = (
+  services = [
+    (name = "main", worker = .mainWorker),
+    (name = "backend", external = .backendServer),
+  ],
+
+  sockets = [
+    ( name = "http", address = "*:8080", http = (), service = "main" ),
+  ]
+);
+
+const mainWorker :Workerd.Worker = (
+  modules = [(name = "index.js", esModule = embed "index.js")],
+  compatibilityDate = "2023-02-28",
+
+  durableObjectNamespaces = [
+    (className = "Counter", uniqueKey = "a1b2c3d4"),
+  ],
+
+  durableObjectStorage = (inMemory = void),
+
+  bindings = [
+    # Simple data
+    (name = "ENVIRONMENT", text = "production"),
+    (name = "CONFIG", json = embed "config.json"),
+    
+    # Services
+    (name = "backend", service = "backend"),
+    
+    # Durable Objects
+    (name = "COUNTER", durableObjectNamespace = "Counter"),
+    
+    # Cache
+    (name = "CACHE", memoryCache = (
+      id = "main-cache",
+      limits = (maxKeys = 1000, maxValueSize = 1048576, maxTotalValueSize = 10485760),
+    )),
+    
+    # Environment variable
+    (name = "NODE_ENV", fromEnvironment = "NODE_ENV"),
+  ],
+);
+
+const backendServer :Workerd.ExternalServer = (
+  address = "10.0.1.5:8080",
+  http = (),
+);
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Workers" icon="code" href="/configuration/workers">
+    Learn more about worker configuration
+  </Card>
+  <Card title="Services" icon="server" href="/configuration/services">
+    Understand service types
+  </Card>
+</CardGroup>

@@ -1,0 +1,289 @@
+---
+title: Wrangler integration
+description: Use your local workerd build with Wrangler for development
+---
+
+You can use a locally-built version of workerd with [Wrangler](https://developers.cloudflare.com/workers/wrangler/) for developing Cloudflare Workers.
+
+## Why use a local build?
+
+Using a local workerd build with Wrangler allows you to:
+
+- Test new workerd features before they're released
+- Debug workerd runtime issues
+- Contribute to workerd development
+- Validate fixes for runtime bugs
+
+## Prerequisites
+
+<Steps>
+  <Step title="Build workerd">
+    First, build workerd from source:
+    
+    ```bash
+    bazel build //src/workerd/server:workerd
+    ```
+    
+    The binary will be at `bazel-bin/src/workerd/server/workerd`.
+  </Step>
+  
+  <Step title="Install Wrangler">
+    You need Wrangler v3.0 or greater:
+    
+    ```bash
+    npm install -g wrangler
+    ```
+    
+    Or use it from a project:
+    
+    ```bash
+    npm install --save-dev wrangler
+    ```
+  </Step>
+</Steps>
+
+## Configuration
+
+Set the `MINIFLARE_WORKERD_PATH` environment variable to point to your local workerd binary:
+
+<CodeGroup>
+```bash Linux/macOS
+export MINIFLARE_WORKERD_PATH="/path/to/workerd/bazel-bin/src/workerd/server/workerd"
+```
+
+```bash Using repository path
+export MINIFLARE_WORKERD_PATH="$(pwd)/bazel-bin/src/workerd/server/workerd"
+```
+
+```powershell Windows
+$env:MINIFLARE_WORKERD_PATH="C:\path\to\workerd\bazel-bin\src\workerd\server\workerd.exe"
+```
+</CodeGroup>
+
+<Tip>
+Add this to your shell profile (`.bashrc`, `.zshrc`, etc.) to make it permanent.
+</Tip>
+
+## Running Wrangler with local workerd
+
+Once configured, use Wrangler commands normally:
+
+<CodeGroup>
+```bash Start dev server
+wrangler dev
+```
+
+```bash With specific port
+wrangler dev --port 8787
+```
+
+```bash With remote mode
+wrangler dev --remote
+```
+</CodeGroup>
+
+Wrangler will now use your local workerd binary instead of the bundled one.
+
+## Verifying the setup
+
+Check that Wrangler is using your local build:
+
+```bash
+wrangler dev --log-level debug
+```
+
+You should see log output mentioning your local workerd path.
+
+## Development workflow
+
+<Steps>
+  <Step title="Make changes">
+    Edit workerd source code as needed.
+  </Step>
+  
+  <Step title="Rebuild workerd">
+    ```bash
+    bazel build //src/workerd/server:workerd
+    ```
+    
+    Or use Just:
+    
+    ```bash
+    just build
+    ```
+  </Step>
+  
+  <Step title="Restart Wrangler">
+    Stop the current `wrangler dev` session and restart it:
+    
+    ```bash
+    wrangler dev
+    ```
+    
+    Wrangler will pick up the newly built binary.
+  </Step>
+</Steps>
+
+## Example: Testing a Worker
+
+Create a simple Worker project:
+
+<Steps>
+  <Step title="Create project">
+    ```bash
+    mkdir my-worker && cd my-worker
+    npm init -y
+    npm install wrangler --save-dev
+    ```
+  </Step>
+  
+  <Step title="Create Worker script">
+    Create `src/index.js`:
+    
+    ```javascript
+    export default {
+      async fetch(request, env, ctx) {
+        return new Response('Hello from local workerd!');
+      },
+    };
+    ```
+  </Step>
+  
+  <Step title="Configure Wrangler">
+    Create `wrangler.toml`:
+    
+    ```toml
+    name = "my-worker"
+    main = "src/index.js"
+    compatibility_date = "2024-01-01"
+    ```
+  </Step>
+  
+  <Step title="Run with local workerd">
+    ```bash
+    export MINIFLARE_WORKERD_PATH="/path/to/workerd/bazel-bin/src/workerd/server/workerd"
+    npx wrangler dev
+    ```
+    
+    Visit `http://localhost:8787` to see your Worker running on your local workerd build.
+  </Step>
+</Steps>
+
+## Testing compatibility flags
+
+You can test new compatibility flags or features:
+
+```toml wrangler.toml
+name = "my-worker"
+main = "src/index.js"
+compatibility_date = "2024-03-01"
+compatibility_flags = ["nodejs_compat", "streams_enable_constructors"]
+```
+
+This allows you to validate that compatibility flags work as expected in your local workerd build.
+
+## Debugging with Wrangler
+
+Combine Wrangler with workerd debugging features:
+
+<CodeGroup>
+```bash Verbose logging
+wrangler dev --log-level debug
+```
+
+```bash Inspect mode
+wrangler dev --inspect
+```
+
+```bash Local mode
+wrangler dev --local
+```
+</CodeGroup>
+
+When using `--inspect`, you can connect Chrome DevTools at `chrome://inspect`.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Wrangler not using local workerd">
+    Verify the environment variable is set:
+    
+    ```bash
+    echo $MINIFLARE_WORKERD_PATH
+    ```
+    
+    Ensure the path points to the correct binary (not a directory).
+  </Accordion>
+  
+  <Accordion title="Permission denied errors">
+    Make sure the workerd binary is executable:
+    
+    ```bash
+    chmod +x bazel-bin/src/workerd/server/workerd
+    ```
+  </Accordion>
+  
+  <Accordion title="Version mismatch warnings">
+    If you see compatibility warnings, your local workerd may be significantly different from the version Wrangler expects. This is usually safe for development but may cause unexpected behavior.
+  </Accordion>
+  
+  <Accordion title="Binary not found">
+    Double-check that you've built workerd:
+    
+    ```bash
+    ls -la bazel-bin/src/workerd/server/workerd
+    ```
+    
+    If the file doesn't exist, run:
+    
+    ```bash
+    bazel build //src/workerd/server:workerd
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Using with watch mode
+
+For active development, you can watch for changes and rebuild automatically:
+
+```bash
+just watch build //src/workerd/server:workerd
+```
+
+In another terminal, run Wrangler and restart it whenever the build completes.
+
+## Advanced: Multiple workerd versions
+
+You can maintain multiple workerd builds for different purposes:
+
+```bash
+# Build release version
+bazel build //src/workerd/server:workerd --config=release
+
+# Build debug version
+bazel build //src/workerd/server:workerd
+
+# Switch between them
+export MINIFLARE_WORKERD_PATH="$(pwd)/bazel-bin/src/workerd/server/workerd"
+```
+
+## Running workerd directly
+
+For cases where you don't need Wrangler's full features, you can run workerd directly:
+
+```bash
+workerd serve config.capnp
+```
+
+See the [configuration guide](/configuration/overview) for details on creating workerd config files.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/configuration/overview">
+    Learn about workerd configuration
+  </Card>
+  <Card title="Testing" icon="flask" href="/development/testing">
+    Test your workerd changes
+  </Card>
+</CardGroup>

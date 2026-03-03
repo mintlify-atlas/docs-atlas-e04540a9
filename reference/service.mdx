@@ -1,0 +1,159 @@
+---
+title: Service schema
+description: Service configuration schema for defining named services
+---
+
+The `Service` struct defines a named service that can handle requests. Services are private within the config and referenced by name from sockets and bindings.
+
+## Structure
+
+<ParamField path="name" type="Text" required>
+  Name of the service. Used to refer to the service from elsewhere in the config file.
+  
+  Services are not accessible unless explicitly configured through a Socket or binding.
+</ParamField>
+
+## Service types
+
+Each service must be one of the following types:
+
+### Worker
+
+<ParamField path="worker" type="Worker">
+  A JavaScript/WebAssembly worker.
+  
+  See [Worker schema](/reference/worker) for details.
+</ParamField>
+
+### Network
+
+<ParamField path="network" type="Network">
+  A service that implements access to a network. `fetch()` requests are routed according to the URL hostname.
+</ParamField>
+
+<ParamField path="network.allow" type="List<Text>" default='["public"]'>
+  Network addresses the worker can connect to, in CIDR notation or special strings:
+  
+  - `public`: Publicly-routable IP addresses
+  - `private`: Private network addresses (superset of `local`)
+  - `local`: Local machine addresses only
+  - `network`: Opposite of `local`
+  - `unix`: Unix domain socket addresses
+  - `unix-abstract`: Linux abstract Unix domain addresses
+  
+  Examples: `192.0.2.0/24`, `2001:db8::/32`
+</ParamField>
+
+<ParamField path="network.deny" type="List<Text>">
+  Network addresses to deny, using the same format as `allow`.
+</ParamField>
+
+<ParamField path="network.tlsOptions" type="TlsOptions">
+  TLS configuration for network connections.
+</ParamField>
+
+### External server
+
+<ParamField path="external" type="ExternalServer">
+  A service that forwards all requests to a specific remote server, typically a back-end on your internal network.
+</ParamField>
+
+<ParamField path="external.address" type="Text">
+  Address/port of the server. Examples:
+  
+  - `1.2.3.4:80`: IPv4 address and port
+  - `[1234:5678::abcd]:80`: IPv6 address and port
+  - `unix:/path/to/socket`: Unix domain socket
+  - `unix-abstract:name`: Linux abstract Unix socket
+  - `example.com:80`: DNS hostname
+</ParamField>
+
+<ParamField path="external.http" type="HttpOptions">
+  Connect over unencrypted HTTP.
+</ParamField>
+
+<ParamField path="external.https" type="group">
+  Connect over encrypted HTTPS.
+  
+  - `options`: HttpOptions
+  - `tlsOptions`: TlsOptions
+  - `certificateHost`: Expected hostname in certificate
+</ParamField>
+
+### Disk directory
+
+<ParamField path="disk" type="DiskDirectory">
+  An HTTP service backed by a directory on disk, supporting basic HTTP GET/PUT.
+  
+  Not intended for direct internet exposure. Typically wrapped by a worker that adds proper Content-Type handling.
+</ParamField>
+
+<ParamField path="disk.path" type="Text">
+  Filesystem path of the directory. Relative paths are interpreted relative to the server's working directory.
+  
+  If not specified, must be provided via `--directory-path <service-name>=<path>` command-line flag.
+</ParamField>
+
+<ParamField path="disk.writable" type="Bool" default="false">
+  Whether to support PUT requests for writing. Uses atomic file operations.
+</ParamField>
+
+<ParamField path="disk.allowDotfiles" type="Bool" default="false">
+  Whether to allow access to files/directories starting with `.`. These are hidden by default since they often contain metadata.
+</ParamField>
+
+## Example
+
+```capnp
+services = [
+  ( name = "main",
+    worker = (
+      modules = [(name = "worker.js", esModule = embed "worker.js")],
+      compatibilityDate = "2024-01-01",
+    )
+  ),
+  ( name = "internet",
+    network = (
+      allow = ["public"],
+      tlsOptions = (trustBrowserCas = true)
+    )
+  ),
+  ( name = "backend",
+    external = (
+      address = "10.0.0.100:8080",
+      http = ()
+    )
+  ),
+  ( name = "static",
+    disk = (
+      path = "/var/www/static",
+      allowDotfiles = false
+    )
+  )
+]
+```
+
+## Service designator
+
+When referring to a service from elsewhere in the config (e.g., from a binding), use a `ServiceDesignator`:
+
+<ParamField path="name" type="Text" required>
+  Name of the service in the `Config.services` list.
+</ParamField>
+
+<ParamField path="entrypoint" type="Text">
+  For modules-syntax workers with multiple named exports, specifies which entrypoint to use. Defaults to the default export.
+</ParamField>
+
+<ParamField path="props" type="union">
+  Value to provide in `ctx.props` in the target worker.
+  
+  - `empty`: Empty object (default)
+  - `json`: JSON-encoded value
+</ParamField>
+
+In simple cases where only `name` is needed, you can use a raw string:
+
+```capnp
+bindings = [(service = "foo")]  # equivalent to (service = (name = "foo"))
+```

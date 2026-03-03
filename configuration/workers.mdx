@@ -1,0 +1,346 @@
+---
+title: Worker configuration
+description: Configure JavaScript and WebAssembly workers with modules, bindings, and compatibility settings
+---
+
+Workers are the core services in workerd that execute JavaScript and WebAssembly code. Each worker can be configured with code modules, bindings to external resources, and compatibility settings.
+
+## Basic worker structure
+
+A worker definition includes the code to execute, compatibility settings, and optional bindings:
+
+```capnp
+const myWorker :Workerd.Worker = (
+  modules = [
+    (name = "index.js", esModule = embed "index.js"),
+  ],
+  compatibilityDate = "2023-02-28",
+  bindings = [
+    (name = "API_KEY", text = "secret-value"),
+  ],
+);
+```
+
+## Worker code formats
+
+You can define worker code in three ways:
+
+### ES modules (recommended)
+
+Use the `modules` field to define one or more ES modules. The first module in the list is the main module that exports event handlers.
+
+```capnp
+modules = [
+  (name = "index.js", esModule = embed "index.js"),
+  (name = "utils.js", esModule = embed "utils.js"),
+  (name = "data.json", json = embed "data.json"),
+  (name = "module.wasm", wasm = embed "module.wasm"),
+],
+```
+
+### Service Worker script
+
+Use `serviceWorkerScript` for a single script that uses global `addEventListener()` to register event handlers:
+
+```capnp
+serviceWorkerScript = embed "worker.js",
+```
+
+### Inherited worker
+
+Inherit from another worker to create a clone with modified settings:
+
+```capnp
+inherit = "base-worker",
+```
+
+Derived workers can override:
+- `bindings`: Override specific named bindings (must match name and type in base)
+- `globalOutbound`: Override the outbound service
+- `durableObjectStorage`: Required if base defines Durable Object namespaces
+- `durableObjectUniqueKeyModifier`: Required for derived workers with Durable Objects
+
+## Module types
+
+Each module in the `modules` list has a name and content:
+
+<ParamField path="name" type="Text" required>
+  Module name or path used for imports. For example, `"index.js"` or `"./utils/helpers.js"`.
+</ParamField>
+
+<ParamField path="esModule" type="Text">
+  ES module with imports and exports. Use `embed` to include external files:
+  ```capnp
+  (name = "index.js", esModule = embed "index.js")
+  ```
+</ParamField>
+
+<ParamField path="commonJsModule" type="Text">
+  CommonJS module using `require()`. Use with `namedExports` to declare expected exports:
+  ```capnp
+  (name = "lib.js", commonJsModule = embed "lib.js", namedExports = ["foo", "bar"])
+  ```
+</ParamField>
+
+<ParamField path="text" type="Text">
+  Raw text blob. Importing produces a string:
+  ```capnp
+  (name = "template.html", text = embed "template.html")
+  ```
+</ParamField>
+
+<ParamField path="data" type="Data">
+  Raw binary data. Importing produces an ArrayBuffer:
+  ```capnp
+  (name = "data.bin", data = embed "data.bin")
+  ```
+</ParamField>
+
+<ParamField path="wasm" type="Data">
+  WebAssembly module. Importing produces a `WebAssembly.Module` object:
+  ```capnp
+  (name = "module.wasm", wasm = embed "module.wasm")
+  ```
+</ParamField>
+
+<ParamField path="json" type="Text">
+  JSON data. Importing produces the parsed JavaScript object:
+  ```capnp
+  (name = "config.json", json = embed "config.json")
+  ```
+</ParamField>
+
+<ParamField path="pythonModule" type="Text">
+  Python module. All bundles containing Python modules are converted to JS/WASM bundles prior to execution.
+</ParamField>
+
+<ParamField path="pythonRequirement" type="Text">
+  Python package from Pyodide. The package is installed before worker execution. Value should be an empty string; only the module name matters.
+</ParamField>
+
+## Compatibility settings
+
+workerd maintains backwards compatibility through compatibility dates and flags. Your code will always behave as it did on your specified date, even when workerd is updated.
+
+<ParamField path="compatibilityDate" type="Text" required>
+  The date that determines which API behaviors your worker uses. Format: `"YYYY-MM-DD"`.
+
+  This must be specified unless the worker inherits from another worker.
+
+  ```capnp
+  compatibilityDate = "2023-02-28",
+  ```
+
+  See [Compatibility dates](https://developers.cloudflare.com/workers/platform/compatibility-dates/) for available flags.
+</ParamField>
+
+<ParamField path="compatibilityFlags" type="List(Text)">
+  Optional flags to enable specific features or behaviors:
+
+  ```capnp
+  compatibilityFlags = [
+    "nodejs_compat",
+    "streams_enable_constructors",
+    "experimental",
+  ],
+  ```
+
+  Common flags:
+  - `"nodejs_compat"`: Enable Node.js compatibility APIs
+  - `"nodejs_compat_v2"`: Enhanced Node.js compatibility
+  - `"experimental"`: Enable experimental features
+  - `"no_global_navigator"`: Remove global `navigator` object
+  - `"streams_enable_constructors"`: Enable ReadableStream/WritableStream constructors
+</ParamField>
+
+## Outbound networking
+
+<ParamField path="globalOutbound" type="ServiceDesignator" default='"internet"'>
+  Service that handles the global `fetch()` function. Defaults to the "internet" service.
+
+  ```capnp
+  globalOutbound = "custom-network",
+  ```
+</ParamField>
+
+<ParamField path="cacheApiOutbound" type="ServiceDesignator">
+  Service that handles Cache API requests (`caches.default`, `caches.open()`).
+</ParamField>
+
+## Durable Objects
+
+Configure Durable Object namespaces for stateful, coordinated workers:
+
+<ParamField path="durableObjectNamespaces" type="List(DurableObjectNamespace)">
+  List of Durable Object classes defined in this worker.
+
+  ```capnp
+  durableObjectNamespaces = [
+    (className = "Counter", uniqueKey = "a1b2c3d4e5f6"),
+    (className = "ChatRoom", uniqueKey = "f6e5d4c3b2a1"),
+  ],
+  ```
+</ParamField>
+
+### Durable Object namespace fields
+
+<ParamField path="className" type="Text" required>
+  Exported class name that implements the Durable Object. Changing the class name doesn't break compatibility with existing storage if `uniqueKey` stays the same.
+</ParamField>
+
+<ParamField path="uniqueKey" type="Text">
+  Unique, stable ID for this namespace. Can be any string (GUID, random hex, etc.). This key:
+  - Ensures objects have unique identifiers distinct from other classes
+  - Is used for cryptographic derivation and validation of object IDs
+  - Keeps IDs secret if you want to prevent forgery
+
+  <Warning>
+    Never lose this key, or you may not be able to recover stored data.
+  </Warning>
+
+  ```capnp
+  uniqueKey = "210bd0cbd803ef7883a1ee9d86cce06e",
+  ```
+</ParamField>
+
+<ParamField path="ephemeralLocal" type="Void">
+  Make instances ephemeral with no durable storage. The `state.storage` API is not present. These objects:
+  - Allow arbitrary strings as IDs
+  - Have no `idFromName()` or `newUniqueId()` methods
+  - Are unique per-colo on Cloudflare's network, not globally
+
+  <Warning>
+    Cloudflare Workers currently limits this feature to internal users only.
+  </Warning>
+</ParamField>
+
+<ParamField path="preventEviction" type="Bool" default={false}>
+  Keep Durable Objects pinned in memory forever. By default, objects are evicted after 10 seconds of inactivity.
+
+  <Note>
+    This is only supported in workerd, not in production Durable Objects.
+  </Note>
+</ParamField>
+
+<ParamField path="enableSql" type="Bool" default={false}>
+  Enable the `storage.sql` API for executing SQL queries. workerd uses SQLite to back all Durable Objects, but the SQL API is hidden by default.
+</ParamField>
+
+<ParamField path="container" type="ContainerOptions">
+  Attach containers to Durable Objects in this namespace. workerd talks to the configured container engine to start containers based on the given image.
+
+  ```capnp
+  container = (
+    imageName = "my-container-image",
+  ),
+  ```
+</ParamField>
+
+### Durable Object storage
+
+<ParamField path="durableObjectStorage" type="union" required>
+  Specifies where Durable Objects are stored.
+</ParamField>
+
+<CodeGroup>
+
+```capnp No Durable Objects (default)
+durableObjectStorage = (none = void),
+```
+
+```capnp In-memory storage (testing)
+durableObjectStorage = (inMemory = void),
+```
+
+```capnp Local disk storage (experimental)
+durableObjectStorage = (localDisk = "disk-service-name"),
+```
+
+</CodeGroup>
+
+- `none`: Worker has no Durable Objects, or defines only `ephemeralLocal` namespaces
+- `inMemory`: Stores in-memory for the lifetime of the process (testing only)
+- `localDisk`: Stores in a local directory (experimental, subject to change)
+
+<ParamField path="durableObjectUniqueKeyModifier" type="Text">
+  Additional text hashed with `DurableObjectNamespace.uniqueKey`. Required when using worker inheritance so each derived worker has unique Durable Object IDs.
+
+  <Warning>
+    Never lose this value, or you may not be able to recover stored data.
+  </Warning>
+</ParamField>
+
+## Tail workers
+
+<ParamField path="tails" type="List(ServiceDesignator)">
+  List of tail worker services that receive tail events for this worker. See [Tail Workers](https://developers.cloudflare.com/workers/observability/logs/tail-workers/).
+
+  ```capnp
+  tails = ["logging-worker"],
+  ```
+</ParamField>
+
+## Container engine
+
+Configure container operations for Durable Objects with attached containers:
+
+<CodeGroup>
+
+```capnp No container engine (default)
+containerEngine = (none = void),
+```
+
+```capnp Local Docker (development)
+containerEngine = (
+  localDocker = (
+    socketPath = "/var/run/docker.sock",
+    containerEgressInterceptorImage = "cloudflare/proxy-everything",
+  ),
+),
+```
+
+</CodeGroup>
+
+## Complete example
+
+```capnp
+using Workerd = import "/workerd/workerd.capnp";
+
+const chatWorker :Workerd.Worker = (
+  compatibilityDate = "2023-02-28",
+  compatibilityFlags = ["nodejs_compat"],
+
+  modules = [
+    (name = "chat.js", esModule = embed "chat.js"),
+    (name = "chat.html", text = embed "chat.html"),
+    (name = "utils.js", esModule = embed "utils.js"),
+  ],
+
+  durableObjectNamespaces = [
+    (className = "ChatRoom", uniqueKey = "210bd0cbd803ef7883a1ee9d86cce06e"),
+    (className = "RateLimiter", uniqueKey = "b37b1c65c4291f3170033b0e9dd30ee1"),
+  ],
+
+  durableObjectStorage = (inMemory = void),
+
+  bindings = [
+    (name = "rooms", durableObjectNamespace = "ChatRoom"),
+    (name = "limiters", durableObjectNamespace = "RateLimiter"),
+    (name = "API_KEY", text = "secret-key"),
+    (name = "backend", service = "backend-api"),
+  ],
+
+  globalOutbound = "internet",
+);
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Bindings" icon="link" href="/configuration/bindings">
+    Grant capabilities through bindings
+  </Card>
+  <Card title="Services" icon="server" href="/configuration/services">
+    Learn about service types
+  </Card>
+</CardGroup>

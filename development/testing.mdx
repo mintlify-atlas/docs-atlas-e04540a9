@@ -1,0 +1,243 @@
+---
+title: Testing
+description: Run and write tests for workerd
+---
+
+workerd uses multiple test frameworks to ensure code quality and compatibility.
+
+## Running tests
+
+### Run all tests
+
+<CodeGroup>
+```bash Bazel
+bazel test //...
+```
+
+```bash Just
+just test
+# or
+just t
+```
+</CodeGroup>
+
+### Run specific tests
+
+You can target specific test files or packages:
+
+<CodeGroup>
+```bash Single test
+just test //src/workerd/api/tests:encoding-test@
+```
+
+```bash Package tests
+just test //src/workerd/io:all
+```
+
+```bash Stream output
+just stream-test //src/workerd/api/tests:encoding-test@
+```
+</CodeGroup>
+
+<Note>
+The `@` suffix is required in test target names. It indicates the default test variant.
+</Note>
+
+## Test types
+
+### .wd-test files
+
+Cap'n Proto config files that define test workers with embedded JavaScript/TypeScript modules.
+
+```capnp Example test
+using Workerd = import "/workerd/workerd.capnp";
+
+const unitTests :Workerd.Config = (
+  services = [(
+    name = "my-test",
+    worker = (
+      modules = [(name = "worker", esModule = embed "my-test.js")],
+      compatibilityDate = "2024-01-01",
+      compatibilityFlags = ["nodejs_compat"],
+    ),
+  )],
+);
+```
+
+Key elements:
+- `modules` - Embed JS/TS test files
+- `compatibilityFlags` - Enable features
+- `bindings` - Service bindings, KV, JSON, etc.
+- `durableObjectNamespaces` - Durable Object configuration
+
+### C++ tests
+
+KJ-based unit tests using the `kj_test()` macro:
+
+```bash
+just test //src/workerd/io:io-gate-test@
+```
+
+### Node.js compatibility tests
+
+Test Node.js API compatibility:
+
+```bash
+just node-test zlib
+just node-test crypto
+```
+
+### Web Platform Tests
+
+Run WPT (Web Platform Tests):
+
+```bash
+just wpt-test urlpattern
+just wpt-test fetch
+```
+
+## Test variants
+
+Every test automatically generates three variants:
+
+| Variant | Description |
+|---------|-------------|
+| `name@` | Default variant with oldest compatibility date (2000-01-01) |
+| `name@all-compat-flags` | Newest compatibility date (2999-12-31), all flags enabled |
+| `name@all-autogates` | All autogates enabled with oldest compatibility date |
+
+<Tip>
+Use `bazel query //src/workerd/api/tests:all` to list all test targets in a package.
+</Tip>
+
+## Creating new tests
+
+### Create a .wd-test
+
+<Steps>
+  <Step title="Create test files">
+    Use the scaffolding command:
+    
+    ```bash
+    just new-test //src/workerd/api/tests:my-feature-test
+    ```
+  </Step>
+  
+  <Step title="Write your test">
+    Edit the generated `.wd-test` file and JavaScript test file.
+  </Step>
+  
+  <Step title="Run the test">
+    ```bash
+    just test //src/workerd/api/tests:my-feature-test@
+    ```
+  </Step>
+</Steps>
+
+### Create a WPT test
+
+```bash
+just new-wpt-test myapi
+```
+
+This creates the test structure and opens it for editing.
+
+## Running tests with sanitizers
+
+### AddressSanitizer (ASAN)
+
+Detect memory errors:
+
+<CodeGroup>
+```bash Build with ASAN
+just build-asan
+```
+
+```bash Test with ASAN
+just test-asan
+just test-asan //src/workerd/api/tests:encoding-test@
+```
+</CodeGroup>
+
+## Code coverage
+
+<Warning>
+Code coverage is only supported on Linux.
+</Warning>
+
+<Steps>
+  <Step title="Install LLVM tools">
+    ```bash
+    sudo apt-get install llvm
+    ```
+    
+    If your distribution installs versioned binaries, create symlinks:
+    
+    ```bash
+    sudo ln -sf /usr/bin/llvm-profdata-19 /usr/local/bin/llvm-profdata
+    sudo ln -sf /usr/bin/llvm-cov-19 /usr/local/bin/llvm-cov
+    ```
+  </Step>
+  
+  <Step title="Run coverage">
+    Generate coverage for all tests:
+    
+    ```bash
+    just coverage
+    ```
+    
+    Or for specific paths:
+    
+    ```bash
+    just coverage //src/workerd/api/...
+    ```
+  </Step>
+  
+  <Step title="View results">
+    The `just coverage` command generates an HTML report automatically.
+    
+    Using Bazel directly:
+    
+    ```bash
+    bazel coverage //...
+    ```
+  </Step>
+</Steps>
+
+## Finding test targets
+
+To find the right target name for a file:
+
+1. Check the `BUILD.bazel` file in the same directory for `wd_test()` or `kj_test()` rules
+2. Use Bazel query:
+
+```bash
+bazel query //src/workerd/api/tests:all
+```
+
+## Benchmarking
+
+Run performance benchmarks:
+
+```bash
+just bench mimetype
+```
+
+## Continuous testing
+
+Watch for changes and rerun tests automatically:
+
+```bash
+just watch test //src/workerd/api/tests:encoding-test@
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Debugging" icon="bug" href="/development/debugging">
+    Learn to debug failing tests
+  </Card>
+  <Card title="Building" icon="hammer" href="/development/building-from-source">
+    Build workerd from source
+  </Card>
+</CardGroup>

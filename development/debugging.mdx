@@ -1,0 +1,282 @@
+---
+title: Debugging
+description: Debug workerd and your Workers locally
+---
+
+workerd provides several tools and techniques for debugging both the runtime itself and your Workers code.
+
+## Running workerd with verbose logging
+
+Enable verbose output to see detailed logs:
+
+```bash
+workerd serve config.capnp --verbose
+```
+
+With the experimental flag:
+
+```bash
+workerd serve config.capnp --verbose --experimental
+```
+
+<Tip>
+Use `--verbose` when troubleshooting to see both application errors (JavaScript exceptions) and internal errors (runtime issues).
+</Tip>
+
+## Watch mode for development
+
+Automatically reload when config or code changes:
+
+```bash
+just run serve samples/helloworld/config.capnp
+```
+
+Or manually:
+
+```bash
+bazel run //src/workerd/server:workerd -- serve config.capnp --watch --verbose --experimental
+```
+
+## Debugging in Visual Studio Code
+
+### Prerequisites
+
+<Steps>
+  <Step title="Save workspace">
+    Ensure you have saved a VSCode workspace for workerd:
+    
+    **File → Save Workspace As...**
+  </Step>
+  
+  <Step title="Install extensions">
+    Install recommended extensions:
+    - [LLVM clangd](https://marketplace.visualstudio.com/items?itemName=llvm-vs-code-extensions.vscode-clangd) - Code completion
+    - [Microsoft C/C++](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools) - Debugging
+    
+    Use **Extensions: Configure Recommended Extensions (Workspace Folder)** from the command palette.
+  </Step>
+</Steps>
+
+### Debug configurations
+
+workerd includes several debug configurations in `.vscode/launch.json`:
+
+| Configuration | Description |
+|---------------|-------------|
+| **workerd (dbg)** | Debug workerd server with a config file |
+| **workerd with inspector enabled (dbg)** | Debug with V8 inspector enabled |
+| **workerd test case (dbg)** | Debug a C++ test binary |
+| **workerd wd-test case (dbg)** | Debug a .wd-test file |
+
+### Debugging the server
+
+<Steps>
+  <Step title="Open Run and Debug">
+    Open the **Run and Debug** view:
+    - Linux/Windows: `Shift+Ctrl+D`
+    - macOS: `Shift+Cmd+D`
+  </Step>
+  
+  <Step title="Select configuration">
+    Choose **workerd (dbg)** or **workerd with inspector enabled (dbg)** from the dropdown.
+  </Step>
+  
+  <Step title="Launch debugger">
+    Press `F5` to launch with the debugger attached.
+    
+    You'll be prompted for a config file. Default: `samples/helloworld/config.capnp`
+  </Step>
+  
+  <Step title="Set breakpoints">
+    Set breakpoints in C++ or JavaScript code as needed.
+  </Step>
+</Steps>
+
+### Debugging tests
+
+#### Debug a C++ test
+
+1. Select **workerd test case (dbg)**
+2. Press `F5`
+3. Enter the test binary path (default: `bazel-bin/src/workerd/jsg/jsg-test`)
+
+#### Debug a .wd-test
+
+1. Select **workerd wd-test case (dbg)**
+2. Press `F5`
+3. Enter the test file path (default: `src/workerd/api/node/path-test.wd-test`)
+
+## Using LLDB with WPT tests
+
+Debug Web Platform Tests with LLDB:
+
+```bash
+just lldb-wpt-test urlpattern
+```
+
+This builds the test and launches it in LLDB for debugging.
+
+## Using the V8 Inspector
+
+When you run workerd with inspector enabled, you can connect Chrome DevTools:
+
+<Steps>
+  <Step title="Start with inspector">
+    Launch workerd with inspector enabled (VSCode: **workerd with inspector enabled (dbg)**).
+  </Step>
+  
+  <Step title="Connect DevTools">
+    Open Chrome/Edge and navigate to:
+    
+    ```
+    chrome://inspect
+    ```
+    
+    Your workerd instance should appear under **Remote Target**.
+  </Step>
+  
+  <Step title="Debug JavaScript">
+    Click **inspect** to open DevTools. You can:
+    - Set breakpoints in JavaScript
+    - Inspect variables
+    - Profile performance
+    - View console logs
+  </Step>
+</Steps>
+
+## Clangd for code navigation
+
+Set up clangd for better code completion and navigation:
+
+<Steps>
+  <Step title="Install dependencies">
+    ```bash
+    just prepare
+    ```
+    
+    This installs `gen-compile-commands` and other tools.
+  </Step>
+  
+  <Step title="Generate compile commands">
+    ```bash
+    just compile-commands
+    ```
+    
+    This creates `compile_commands.json` for project-wide operations like "Find References".
+  </Step>
+  
+  <Step title="Regenerate periodically">
+    Run `just compile-commands` when new files are added to the project.
+  </Step>
+</Steps>
+
+<Note>
+The `compile_flags.txt` file provides basic compiler arguments. If it's not working, check [docs/vscode.md](https://github.com/cloudflare/workerd/blob/main/docs/vscode.md) for troubleshooting steps.
+</Note>
+
+## Common debugging scenarios
+
+### Debugging a Worker script
+
+Create a test config file:
+
+```capnp config.capnp
+using Workerd = import "/workerd/workerd.capnp";
+
+const config :Workerd.Config = (
+  services = [
+    (name = "main", worker = .mainWorker),
+  ],
+  sockets = [
+    ( name = "http",
+      address = "*:8080",
+      http = (),
+      service = "main"
+    ),
+  ]
+);
+
+const mainWorker :Workerd.Worker = (
+  serviceWorkerScript = embed "worker.js",
+  compatibilityDate = "2024-01-01",
+);
+```
+
+Run with verbose logging:
+
+```bash
+workerd serve config.capnp --verbose
+```
+
+### Debugging memory issues
+
+Run tests with AddressSanitizer:
+
+```bash
+just test-asan //src/workerd/api/tests:encoding-test@
+```
+
+### Debugging compilation errors
+
+Stream test output to see full error messages:
+
+```bash
+just stream-test //src/workerd/api/tests:encoding-test@
+```
+
+### Finding the source of a crash
+
+Use the debug build with symbols:
+
+```bash
+bazel build //src/workerd/server:workerd
+```
+
+Then run under a debugger (GDB, LLDB, or VSCode).
+
+## Debugging tips
+
+<AccordionGroup>
+  <Accordion title="Enable source maps for TypeScript">
+    When debugging TypeScript workers, ensure your build process generates source maps. workerd will use them for better stack traces.
+  </Accordion>
+  
+  <Accordion title="Check compatibility dates">
+    Many issues are resolved by using the correct compatibility date. See the [compatibility dates documentation](https://developers.cloudflare.com/workers/platform/compatibility-dates/) for details.
+  </Accordion>
+  
+  <Accordion title="Use the samples directory">
+    The `samples/` directory contains working examples you can use as debugging references:
+    
+    ```bash
+    ls samples/
+    ```
+  </Accordion>
+  
+  <Accordion title="Stream test output">
+    Use `just stream-test` instead of `just test` to see real-time output, which is helpful for debugging test failures.
+  </Accordion>
+</AccordionGroup>
+
+## Development container
+
+workerd includes a devcontainer setup for consistent development environments:
+
+1. Install the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
+2. Use **Dev Containers: Open Folder In Container** in VSCode
+3. The container includes all dependencies pre-configured
+
+<Tip>
+The devcontainer bootstrap may take time initially, but subsequent launches are cached.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Testing" icon="flask" href="/development/testing">
+    Learn to write and run tests
+  </Card>
+  <Card title="Wrangler integration" icon="wrench" href="/development/wrangler-integration">
+    Use workerd with Wrangler
+  </Card>
+</CardGroup>

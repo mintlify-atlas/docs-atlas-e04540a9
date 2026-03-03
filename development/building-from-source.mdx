@@ -1,0 +1,165 @@
+---
+title: Building from source
+description: Learn how to build workerd from source code
+---
+
+This guide will walk you through building workerd from source on Linux, macOS, and Windows.
+
+## Prerequisites
+
+### All platforms
+
+- [Bazelisk](https://github.com/bazelbuild/bazelisk) (recommended) - automatically downloads and uses the correct Bazel version
+- Or Bazel installed manually
+
+### Linux
+
+You need clang/LLVM toolchain version 19 or higher:
+
+```bash
+sudo apt-get install -y clang-19 libc++-19-dev libc++abi-19-dev lld-19
+```
+
+Additional dependencies:
+
+```bash
+sudo apt-get install -y python3 python3-distutils tcl8.6
+```
+
+<Note>
+If clang is installed as `clang-<version>`, create a symlink named `clang` in your PATH, or use `--action_env=CC=clang-<version>` on bazel command lines.
+</Note>
+
+### macOS
+
+- Xcode 16.3 (available on macOS 15 and higher)
+- Homebrew's `tcl-tk` package:
+
+```bash
+brew install tcl-tk
+```
+
+<Note>
+Building with just the Xcode Command Line Tools is not actively tested, but should work.
+</Note>
+
+### Windows
+
+<Steps>
+  <Step title="Install dependencies">
+    Install [App Installer](https://learn.microsoft.com/en-us/windows/package-manager/winget/#install-winget) from the Microsoft Store for the `winget` package manager.
+    
+    Run from an administrator prompt:
+    
+    ```bash
+    tools/windows/install-deps.bat
+    ```
+    
+    This installs bazelisk, LLVM, and other required dependencies.
+  </Step>
+  
+  <Step title="Configure Bazel">
+    Add to `.bazelrc` in your user directory:
+    
+    ```text
+    startup --output_user_root=C:/tmp
+    ```
+  </Step>
+  
+  <Step title="Set up environment">
+    When developing at the command line, run `tools/windows/bazel-env.bat` in your shell first to select tools and Windows SDK versions before running bazel.
+  </Step>
+</Steps>
+
+## Building workerd
+
+### Debug build
+
+Build workerd in debug mode:
+
+```bash
+bazel build //src/workerd/server:workerd
+```
+
+The compiled binary will be at:
+
+```
+bazel-bin/src/workerd/server/workerd
+```
+
+### Release build
+
+For an optimized release build:
+
+```bash
+bazel build //src/workerd/server:workerd --config=release
+```
+
+### High-performance build
+
+For the best performance with thin LTO (Link Time Optimization):
+
+```bash
+bazel build --config=thin-lto //src/workerd/server:workerd
+```
+
+<Note>
+This requires a fairly recent clang installation.
+</Note>
+
+## Using Just commands
+
+The project includes a `justfile` with convenient shortcuts. Install [Just](https://github.com/casey/just):
+
+```bash
+cargo install just
+```
+
+Then use these commands:
+
+<CodeGroup>
+```bash Build
+just build
+# or
+just b
+```
+
+```bash Build specific target
+just build //src/workerd/server:workerd
+```
+
+```bash Build with ASAN
+just build-asan
+```
+</CodeGroup>
+
+## Troubleshooting
+
+### Dependency installation issues
+
+If you install dependencies after running a build, you need to resync cached toolchains:
+
+```bash
+bazel fetch --configure --force
+```
+
+If that fails, clean the cache:
+
+```bash
+bazel clean --expunge
+```
+
+### Visual Studio Code
+
+You can also build from within Visual Studio Code. See the [VSCode guide](https://github.com/cloudflare/workerd/blob/main/docs/vscode.md) for setup instructions.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Testing" icon="flask" href="/development/testing">
+    Learn how to run tests
+  </Card>
+  <Card title="Debugging" icon="bug" href="/development/debugging">
+    Set up debugging tools
+  </Card>
+</CardGroup>

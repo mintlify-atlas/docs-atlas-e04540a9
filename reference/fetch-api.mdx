@@ -1,0 +1,403 @@
+---
+title: Fetch API
+description: HTTP request and response handling in workerd
+---
+
+The Fetch API provides an interface for making HTTP requests and handling responses. It is the primary way workers communicate over HTTP.
+
+## fetch()
+
+Make an HTTP request.
+
+```typescript
+function fetch(
+  input: RequestInfo,
+  init?: RequestInit
+): Promise<Response>
+```
+
+<ParamField path="input" type="Request | string" required>
+  The resource to fetch. Can be a Request object or a URL string.
+</ParamField>
+
+<ParamField path="init" type="RequestInit">
+  Optional configuration object:
+  
+  - `method`: HTTP method (`GET`, `POST`, `PUT`, `DELETE`, etc.)
+  - `headers`: Headers object or record
+  - `body`: Request body (string, ArrayBuffer, FormData, ReadableStream, etc.)
+  - `redirect`: Redirect handling (`follow`, `error`, `manual`)
+  - `cf`: Cloudflare-specific options
+  - `signal`: AbortSignal for cancellation
+</ParamField>
+
+<ResponseField name="Promise<Response>">
+  Resolves to a Response object representing the HTTP response.
+</ResponseField>
+
+## Request
+
+Represents an HTTP request.
+
+### Constructor
+
+```typescript
+new Request(input: RequestInfo, init?: RequestInit)
+```
+
+### Properties
+
+<ParamField path="method" type="string" readonly>
+  HTTP method (e.g., `GET`, `POST`).
+</ParamField>
+
+<ParamField path="url" type="string" readonly>
+  Full URL of the request.
+</ParamField>
+
+<ParamField path="headers" type="Headers" readonly>
+  Headers object containing request headers.
+</ParamField>
+
+<ParamField path="body" type="ReadableStream | null" readonly>
+  Request body as a stream, or null if no body.
+</ParamField>
+
+<ParamField path="bodyUsed" type="boolean" readonly>
+  True if the body has been read.
+</ParamField>
+
+<ParamField path="redirect" type="string" readonly>
+  Redirect mode: `follow`, `error`, or `manual`.
+</ParamField>
+
+<ParamField path="signal" type="AbortSignal" readonly>
+  AbortSignal for cancelling the request.
+</ParamField>
+
+<ParamField path="cf" type="IncomingRequestCfProperties | undefined" readonly>
+  Cloudflare-specific request properties (available on incoming requests).
+</ParamField>
+
+### Methods
+
+<ParamField path="clone()" type="method">
+  Create a copy of the request.
+  
+  ```typescript
+  clone(): Request
+  ```
+</ParamField>
+
+<ParamField path="arrayBuffer()" type="method">
+  Read the request body as an ArrayBuffer.
+  
+  ```typescript
+  arrayBuffer(): Promise<ArrayBuffer>
+  ```
+</ParamField>
+
+<ParamField path="bytes()" type="method">
+  Read the request body as a Uint8Array.
+  
+  ```typescript
+  bytes(): Promise<Uint8Array>
+  ```
+</ParamField>
+
+<ParamField path="text()" type="method">
+  Read the request body as a string.
+  
+  ```typescript
+  text(): Promise<string>
+  ```
+</ParamField>
+
+<ParamField path="json()" type="method">
+  Parse the request body as JSON.
+  
+  ```typescript
+  json<T = unknown>(): Promise<T>
+  ```
+</ParamField>
+
+<ParamField path="formData()" type="method">
+  Parse the request body as form data.
+  
+  ```typescript
+  formData(): Promise<FormData>
+  ```
+</ParamField>
+
+<ParamField path="blob()" type="method">
+  Read the request body as a Blob.
+  
+  ```typescript
+  blob(): Promise<Blob>
+  ```
+</ParamField>
+
+## Response
+
+Represents an HTTP response.
+
+### Constructor
+
+```typescript
+new Response(body?: BodyInit | null, init?: ResponseInit)
+```
+
+<ParamField path="body" type="BodyInit | null">
+  Response body: string, ArrayBuffer, Blob, FormData, URLSearchParams, or ReadableStream.
+</ParamField>
+
+<ParamField path="init" type="ResponseInit">
+  Optional configuration:
+  
+  - `status`: HTTP status code (default: 200)
+  - `statusText`: Status message
+  - `headers`: Headers object or record
+  - `cf`: Cloudflare-specific options
+  - `webSocket`: WebSocket to accept
+  - `encodeBody`: Encoding type (`auto`, `manual`)
+</ParamField>
+
+### Properties
+
+<ParamField path="status" type="number" readonly>
+  HTTP status code.
+</ParamField>
+
+<ParamField path="statusText" type="string" readonly>
+  HTTP status message.
+</ParamField>
+
+<ParamField path="ok" type="boolean" readonly>
+  True if status is in the range 200-299.
+</ParamField>
+
+<ParamField path="headers" type="Headers" readonly>
+  Headers object containing response headers.
+</ParamField>
+
+<ParamField path="body" type="ReadableStream | null" readonly>
+  Response body as a stream, or null if no body.
+</ParamField>
+
+<ParamField path="bodyUsed" type="boolean" readonly>
+  True if the body has been read.
+</ParamField>
+
+<ParamField path="redirected" type="boolean" readonly>
+  True if the response is the result of a redirect.
+</ParamField>
+
+<ParamField path="url" type="string" readonly>
+  Final URL after redirects.
+</ParamField>
+
+<ParamField path="webSocket" type="WebSocket | null" readonly>
+  WebSocket if this response accepted a WebSocket upgrade.
+</ParamField>
+
+### Methods
+
+<ParamField path="clone()" type="method">
+  Create a copy of the response.
+  
+  ```typescript
+  clone(): Response
+  ```
+</ParamField>
+
+<ParamField path="arrayBuffer()" type="method">
+  Read the response body as an ArrayBuffer.
+  
+  ```typescript
+  arrayBuffer(): Promise<ArrayBuffer>
+  ```
+</ParamField>
+
+<ParamField path="bytes()" type="method">
+  Read the response body as a Uint8Array.
+  
+  ```typescript
+  bytes(): Promise<Uint8Array>
+  ```
+</ParamField>
+
+<ParamField path="text()" type="method">
+  Read the response body as a string.
+  
+  ```typescript
+  text(): Promise<string>
+  ```
+</ParamField>
+
+<ParamField path="json()" type="method">
+  Parse the response body as JSON.
+  
+  ```typescript
+  json<T = unknown>(): Promise<T>
+  ```
+</ParamField>
+
+<ParamField path="formData()" type="method">
+  Parse the response body as form data.
+  
+  ```typescript
+  formData(): Promise<FormData>
+  ```
+</ParamField>
+
+<ParamField path="blob()" type="method">
+  Read the response body as a Blob.
+  
+  ```typescript
+  blob(): Promise<Blob>
+  ```
+</ParamField>
+
+### Static methods
+
+<ParamField path="Response.json()" type="method">
+  Create a Response with JSON body.
+  
+  ```typescript
+  static json(
+    data: any,
+    init?: ResponseInit
+  ): Response
+  ```
+</ParamField>
+
+<ParamField path="Response.redirect()" type="method">
+  Create a redirect response.
+  
+  ```typescript
+  static redirect(
+    url: string | URL,
+    status?: number
+  ): Response
+  ```
+</ParamField>
+
+## Headers
+
+Represents HTTP headers.
+
+### Constructor
+
+```typescript
+new Headers(init?: HeadersInit)
+```
+
+### Methods
+
+<ParamField path="get()" type="method">
+  Get a header value.
+  
+  ```typescript
+  get(name: string): string | null
+  ```
+</ParamField>
+
+<ParamField path="has()" type="method">
+  Check if a header exists.
+  
+  ```typescript
+  has(name: string): boolean
+  ```
+</ParamField>
+
+<ParamField path="set()" type="method">
+  Set a header value, replacing any existing value.
+  
+  ```typescript
+  set(name: string, value: string): void
+  ```
+</ParamField>
+
+<ParamField path="append()" type="method">
+  Append a value to a header.
+  
+  ```typescript
+  append(name: string, value: string): void
+  ```
+</ParamField>
+
+<ParamField path="delete()" type="method">
+  Delete a header.
+  
+  ```typescript
+  delete(name: string): void
+  ```
+</ParamField>
+
+<ParamField path="forEach()" type="method">
+  Iterate over headers.
+  
+  ```typescript
+  forEach(
+    callback: (value: string, name: string, parent: Headers) => void
+  ): void
+  ```
+</ParamField>
+
+<ParamField path="entries()" type="method">
+  Get an iterator of [name, value] pairs.
+  
+  ```typescript
+  entries(): IterableIterator<[string, string]>
+  ```
+</ParamField>
+
+<ParamField path="keys()" type="method">
+  Get an iterator of header names.
+  
+  ```typescript
+  keys(): IterableIterator<string>
+  ```
+</ParamField>
+
+<ParamField path="values()" type="method">
+  Get an iterator of header values.
+  
+  ```typescript
+  values(): IterableIterator<string>
+  ```
+</ParamField>
+
+## Example
+
+```javascript
+// Making a GET request
+const response = await fetch('https://api.example.com/data');
+const data = await response.json();
+
+// Making a POST request
+const response = await fetch('https://api.example.com/submit', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({ key: 'value' }),
+});
+
+// Creating a Response
+const response = new Response('Hello World', {
+  status: 200,
+  headers: {
+    'Content-Type': 'text/plain',
+  },
+});
+
+// Working with Headers
+const headers = new Headers();
+headers.set('Content-Type', 'application/json');
+headers.append('X-Custom-Header', 'value');
+
+// Cloning requests/responses
+const request = new Request('https://example.com');
+const clonedRequest = request.clone();
+```

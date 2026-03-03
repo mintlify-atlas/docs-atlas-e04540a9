@@ -1,0 +1,78 @@
+---
+title: Config schema
+description: Top-level configuration schema for workerd runtime
+---
+
+The `Config` struct is the root configuration object for a workerd instance. It defines services, sockets, and runtime behavior.
+
+## Structure
+
+<ParamField path="services" type="List<Service>" required>
+  List of named services defined by this server. Services are not reachable until configured through a Socket or binding.
+  
+  If no service named "internet" is defined, one is created implicitly representing access to public internet servers.
+</ParamField>
+
+<ParamField path="sockets" type="List<Socket>">
+  List of sockets on which the server will listen and expose services.
+</ParamField>
+
+<ParamField path="v8Flags" type="List<Text>">
+  Command-line flags to pass to V8, like `--expose-gc`. Use with caution as flags can have unpredictable effects and may change between V8 versions.
+</ParamField>
+
+<ParamField path="extensions" type="List<Extension>">
+  Extensions provide capabilities to all workers. Extensions are typically prepared separately and late-linked using this config field.
+</ParamField>
+
+<ParamField path="autogates" type="List<Text>">
+  List of autogates to enable. Autogates are used to conditionally enable features and changes in workerd.
+</ParamField>
+
+<ParamField path="logging" type="LoggingOptions">
+  Console and stdio logging configuration options.
+</ParamField>
+
+## Logging options
+
+<ParamField path="logging.structuredLogging" type="Bool" default="false">
+  If true, logs are emitted as JSON for structured logging. When false, logs use the traditional human-readable format.
+</ParamField>
+
+<ParamField path="logging.stdoutPrefix" type="Text">
+  Custom prefix for process.stdout. Defaults to `stdout: `.
+</ParamField>
+
+<ParamField path="logging.stderrPrefix" type="Text">
+  Custom prefix for process.stderr. Defaults to `stderr: `.
+</ParamField>
+
+## Example
+
+```capnp
+using Workerd = import "/workerd/workerd.capnp";
+
+const config :Workerd.Config = (
+  services = [
+    ( name = "main",
+      worker = (
+        modules = [
+          (name = "worker.js", esModule = embed "worker.js")
+        ],
+        compatibilityDate = "2024-01-01",
+      )
+    )
+  ],
+  sockets = [
+    ( name = "http",
+      address = "*:8080",
+      http = (),
+      service = "main"
+    )
+  ]
+);
+```
+
+## Capability-based design
+
+The configuration follows capability-based security principles. By default, workers have no privileged resource access. You must explicitly declare "bindings" to grant access to specific resources, giving the worker a JavaScript API object pointing to that resource. This allows full control over which resources each worker can access through configuration alone.

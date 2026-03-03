@@ -1,0 +1,374 @@
+---
+title: Streams API
+description: Streaming data processing with ReadableStream, WritableStream, and TransformStream
+---
+
+The Streams API provides interfaces for creating, composing, and consuming streams of data. Streams enable efficient processing of large data sets without loading everything into memory.
+
+## ReadableStream
+
+Represents a readable stream of data.
+
+### Constructor
+
+```typescript
+new ReadableStream<R = any>(
+  underlyingSource?: UnderlyingSource<R>,
+  strategy?: QueuingStrategy<R>
+)
+```
+
+<ParamField path="underlyingSource" type="UnderlyingSource<R>">
+  Object defining the stream's data source:
+  
+  - `start(controller)`: Called immediately when the stream is constructed
+  - `pull(controller)`: Called when the consumer requests more data
+  - `cancel(reason)`: Called when the stream is cancelled
+  - `type`: Either `"bytes"` for a byte stream or omit for a default stream
+  - `autoAllocateChunkSize`: For byte streams, the size of automatically allocated buffers
+</ParamField>
+
+<ParamField path="strategy" type="QueuingStrategy<R>">
+  Strategy for managing the stream's internal queue:
+  
+  - `highWaterMark`: Maximum size of the internal queue
+  - `size(chunk)`: Function to compute the size of each chunk
+</ParamField>
+
+### Properties
+
+<ParamField path="locked" type="boolean" readonly>
+  True if the stream is locked to a reader.
+</ParamField>
+
+### Methods
+
+<ParamField path="getReader()" type="method">
+  Acquire a reader for the stream.
+  
+  ```typescript
+  getReader(options?: { mode: 'byob' }): ReadableStreamReader
+  ```
+</ParamField>
+
+<ParamField path="pipeTo()" type="method">
+  Pipe the stream to a WritableStream.
+  
+  ```typescript
+  pipeTo(
+    dest: WritableStream<R>,
+    options?: PipeToOptions
+  ): Promise<void>
+  ```
+</ParamField>
+
+<ParamField path="pipeThrough()" type="method">
+  Pipe the stream through a TransformStream.
+  
+  ```typescript
+  pipeThrough<T>(
+    transform: { writable: WritableStream<R>; readable: ReadableStream<T> },
+    options?: PipeToOptions
+  ): ReadableStream<T>
+  ```
+</ParamField>
+
+<ParamField path="tee()" type="method">
+  Split the stream into two branches.
+  
+  ```typescript
+  tee(): [ReadableStream<R>, ReadableStream<R>]
+  ```
+</ParamField>
+
+<ParamField path="cancel()" type="method">
+  Cancel the stream.
+  
+  ```typescript
+  cancel(reason?: any): Promise<void>
+  ```
+</ParamField>
+
+<ParamField path="values()" type="method">
+  Get an async iterator for the stream.
+  
+  ```typescript
+  values(options?: { preventCancel?: boolean }): AsyncIterableIterator<R>
+  ```
+</ParamField>
+
+## ReadableStreamDefaultReader
+
+Reader for ReadableStream.
+
+### Methods
+
+<ParamField path="read()" type="method">
+  Read the next chunk from the stream.
+  
+  ```typescript
+  read(): Promise<ReadableStreamReadResult<R>>
+  ```
+  
+  Returns:
+  - `{ done: false, value: R }` when data is available
+  - `{ done: true, value: undefined }` when the stream is closed
+</ParamField>
+
+<ParamField path="releaseLock()" type="method">
+  Release the reader's lock on the stream.
+  
+  ```typescript
+  releaseLock(): void
+  ```
+</ParamField>
+
+<ParamField path="cancel()" type="method">
+  Cancel the stream.
+  
+  ```typescript
+  cancel(reason?: any): Promise<void>
+  ```
+</ParamField>
+
+## WritableStream
+
+Represents a writable stream of data.
+
+### Constructor
+
+```typescript
+new WritableStream<W = any>(
+  underlyingSink?: UnderlyingSink<W>,
+  strategy?: QueuingStrategy<W>
+)
+```
+
+<ParamField path="underlyingSink" type="UnderlyingSink<W>">
+  Object defining the stream's destination:
+  
+  - `start(controller)`: Called immediately when the stream is constructed
+  - `write(chunk, controller)`: Called when a new chunk is ready to be written
+  - `close()`: Called when the stream is closed
+  - `abort(reason)`: Called when the stream is aborted
+</ParamField>
+
+<ParamField path="strategy" type="QueuingStrategy<W>">
+  Strategy for managing the stream's internal queue.
+</ParamField>
+
+### Properties
+
+<ParamField path="locked" type="boolean" readonly>
+  True if the stream is locked to a writer.
+</ParamField>
+
+### Methods
+
+<ParamField path="getWriter()" type="method">
+  Acquire a writer for the stream.
+  
+  ```typescript
+  getWriter(): WritableStreamDefaultWriter<W>
+  ```
+</ParamField>
+
+<ParamField path="abort()" type="method">
+  Abort the stream.
+  
+  ```typescript
+  abort(reason?: any): Promise<void>
+  ```
+</ParamField>
+
+<ParamField path="close()" type="method">
+  Close the stream.
+  
+  ```typescript
+  close(): Promise<void>
+  ```
+</ParamField>
+
+## WritableStreamDefaultWriter
+
+Writer for WritableStream.
+
+### Properties
+
+<ParamField path="desiredSize" type="number | null" readonly>
+  The desired size of the stream's internal queue.
+</ParamField>
+
+<ParamField path="ready" type="Promise<undefined>" readonly>
+  Promise that resolves when the writer is ready to accept writes.
+</ParamField>
+
+<ParamField path="closed" type="Promise<undefined>" readonly>
+  Promise that resolves when the stream is closed.
+</ParamField>
+
+### Methods
+
+<ParamField path="write()" type="method">
+  Write a chunk to the stream.
+  
+  ```typescript
+  write(chunk: W): Promise<void>
+  ```
+</ParamField>
+
+<ParamField path="close()" type="method">
+  Close the writer.
+  
+  ```typescript
+  close(): Promise<void>
+  ```
+</ParamField>
+
+<ParamField path="abort()" type="method">
+  Abort the stream.
+  
+  ```typescript
+  abort(reason?: any): Promise<void>
+  ```
+</ParamField>
+
+<ParamField path="releaseLock()" type="method">
+  Release the writer's lock on the stream.
+  
+  ```typescript
+  releaseLock(): void
+  ```
+</ParamField>
+
+## TransformStream
+
+Represents a transform stream that modifies data as it passes through.
+
+### Constructor
+
+```typescript
+new TransformStream<I = any, O = any>(
+  transformer?: Transformer<I, O>,
+  writableStrategy?: QueuingStrategy<I>,
+  readableStrategy?: QueuingStrategy<O>
+)
+```
+
+<ParamField path="transformer" type="Transformer<I, O>">
+  Object defining the transformation:
+  
+  - `start(controller)`: Called when the stream is constructed
+  - `transform(chunk, controller)`: Called for each chunk
+  - `flush(controller)`: Called when all chunks have been written
+</ParamField>
+
+### Properties
+
+<ParamField path="readable" type="ReadableStream<O>" readonly>
+  The readable side of the transform stream.
+</ParamField>
+
+<ParamField path="writable" type="WritableStream<I>" readonly>
+  The writable side of the transform stream.
+</ParamField>
+
+## Compression streams
+
+<ParamField path="CompressionStream" type="constructor">
+  Transform stream that compresses data.
+  
+  ```typescript
+  new CompressionStream(format: 'gzip' | 'deflate' | 'deflate-raw')
+  ```
+</ParamField>
+
+<ParamField path="DecompressionStream" type="constructor">
+  Transform stream that decompresses data.
+  
+  ```typescript
+  new DecompressionStream(format: 'gzip' | 'deflate' | 'deflate-raw')
+  ```
+</ParamField>
+
+## Text encoding streams
+
+<ParamField path="TextEncoderStream" type="constructor">
+  Transform stream that encodes strings to UTF-8 bytes.
+  
+  ```typescript
+  new TextEncoderStream()
+  ```
+</ParamField>
+
+<ParamField path="TextDecoderStream" type="constructor">
+  Transform stream that decodes UTF-8 bytes to strings.
+  
+  ```typescript
+  new TextDecoderStream(label?: string, options?: TextDecoderOptions)
+  ```
+</ParamField>
+
+## Queuing strategies
+
+<ParamField path="ByteLengthQueuingStrategy" type="constructor">
+  Queuing strategy that uses byte length for sizing.
+  
+  ```typescript
+  new ByteLengthQueuingStrategy({ highWaterMark: number })
+  ```
+</ParamField>
+
+<ParamField path="CountQueuingStrategy" type="constructor">
+  Queuing strategy that counts chunks.
+  
+  ```typescript
+  new CountQueuingStrategy({ highWaterMark: number })
+  ```
+</ParamField>
+
+## Example
+
+```javascript
+// Creating a readable stream
+const stream = new ReadableStream({
+  start(controller) {
+    controller.enqueue('chunk 1');
+    controller.enqueue('chunk 2');
+    controller.close();
+  },
+});
+
+// Reading from a stream
+const reader = stream.getReader();
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  console.log(value);
+}
+
+// Transform stream
+const transformStream = new TransformStream({
+  transform(chunk, controller) {
+    controller.enqueue(chunk.toUpperCase());
+  },
+});
+
+// Piping streams
+await readableStream
+  .pipeThrough(transformStream)
+  .pipeTo(writableStream);
+
+// Compression
+const compressed = readableStream
+  .pipeThrough(new CompressionStream('gzip'));
+
+// Text encoding
+const encoded = readableStream
+  .pipeThrough(new TextEncoderStream());
+
+// Async iteration
+for await (const chunk of stream) {
+  console.log(chunk);
+}
+```

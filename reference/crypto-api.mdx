@@ -1,0 +1,394 @@
+---
+title: Crypto API
+description: Web Crypto API for cryptographic operations
+---
+
+The Crypto API provides cryptographic functionality including hashing, signing, encryption, and random number generation.
+
+## crypto
+
+Global crypto object.
+
+### Methods
+
+<ParamField path="getRandomValues()" type="method">
+  Generate cryptographically strong random values.
+  
+  ```typescript
+  getRandomValues<T extends ArrayBufferView>(
+    array: T
+  ): T
+  ```
+  
+  Fills the provided array with random values.
+</ParamField>
+
+<ParamField path="randomUUID()" type="method">
+  Generate a random UUID (version 4).
+  
+  ```typescript
+  randomUUID(): string
+  ```
+  
+  Returns a string like `"550e8400-e29b-41d4-a716-446655440000"`.
+</ParamField>
+
+### Properties
+
+<ParamField path="subtle" type="SubtleCrypto" readonly>
+  Interface for advanced cryptographic operations.
+</ParamField>
+
+## SubtleCrypto
+
+Provides low-level cryptographic operations.
+
+### Digest
+
+<ParamField path="digest()" type="method">
+  Generate a digest (hash) of data.
+  
+  ```typescript
+  digest(
+    algorithm: AlgorithmIdentifier,
+    data: BufferSource
+  ): Promise<ArrayBuffer>
+  ```
+  
+  Supported algorithms:
+  - `SHA-1`: 160-bit SHA-1 hash (not recommended for security)
+  - `SHA-256`: 256-bit SHA-2 hash
+  - `SHA-384`: 384-bit SHA-2 hash
+  - `SHA-512`: 512-bit SHA-2 hash
+  - `MD5`: 128-bit MD5 hash (not recommended for security)
+</ParamField>
+
+### Encryption/Decryption
+
+<ParamField path="encrypt()" type="method">
+  Encrypt data.
+  
+  ```typescript
+  encrypt(
+    algorithm: AlgorithmIdentifier,
+    key: CryptoKey,
+    data: BufferSource
+  ): Promise<ArrayBuffer>
+  ```
+  
+  Supported algorithms:
+  - `AES-CBC`: AES in Cipher Block Chaining mode
+  - `AES-CTR`: AES in Counter mode
+  - `AES-GCM`: AES in Galois/Counter mode
+  - `RSA-OAEP`: RSA with OAEP padding
+</ParamField>
+
+<ParamField path="decrypt()" type="method">
+  Decrypt data.
+  
+  ```typescript
+  decrypt(
+    algorithm: AlgorithmIdentifier,
+    key: CryptoKey,
+    data: BufferSource
+  ): Promise<ArrayBuffer>
+  ```
+</ParamField>
+
+### Signing/Verification
+
+<ParamField path="sign()" type="method">
+  Generate a digital signature.
+  
+  ```typescript
+  sign(
+    algorithm: AlgorithmIdentifier,
+    key: CryptoKey,
+    data: BufferSource
+  ): Promise<ArrayBuffer>
+  ```
+  
+  Supported algorithms:
+  - `HMAC`: Hash-based Message Authentication Code
+  - `RSASSA-PKCS1-v1_5`: RSA signature with PKCS#1 v1.5 padding
+  - `RSA-PSS`: RSA signature with PSS padding
+  - `ECDSA`: Elliptic Curve Digital Signature Algorithm
+  - `Ed25519`: EdDSA signature using Curve25519
+</ParamField>
+
+<ParamField path="verify()" type="method">
+  Verify a digital signature.
+  
+  ```typescript
+  verify(
+    algorithm: AlgorithmIdentifier,
+    key: CryptoKey,
+    signature: BufferSource,
+    data: BufferSource
+  ): Promise<boolean>
+  ```
+</ParamField>
+
+### Key management
+
+<ParamField path="generateKey()" type="method">
+  Generate a new cryptographic key or key pair.
+  
+  ```typescript
+  generateKey(
+    algorithm: AlgorithmIdentifier,
+    extractable: boolean,
+    keyUsages: KeyUsage[]
+  ): Promise<CryptoKey | CryptoKeyPair>
+  ```
+</ParamField>
+
+<ParamField path="importKey()" type="method">
+  Import a key from external data.
+  
+  ```typescript
+  importKey(
+    format: KeyFormat,
+    keyData: BufferSource | JsonWebKey,
+    algorithm: AlgorithmIdentifier,
+    extractable: boolean,
+    keyUsages: KeyUsage[]
+  ): Promise<CryptoKey>
+  ```
+  
+  Key formats:
+  - `raw`: Raw key data
+  - `pkcs8`: PKCS#8 private key
+  - `spki`: SubjectPublicKeyInfo public key
+  - `jwk`: JSON Web Key
+</ParamField>
+
+<ParamField path="exportKey()" type="method">
+  Export a key to external data.
+  
+  ```typescript
+  exportKey(
+    format: KeyFormat,
+    key: CryptoKey
+  ): Promise<ArrayBuffer | JsonWebKey>
+  ```
+</ParamField>
+
+<ParamField path="wrapKey()" type="method">
+  Wrap (encrypt) a key using another key.
+  
+  ```typescript
+  wrapKey(
+    format: KeyFormat,
+    key: CryptoKey,
+    wrappingKey: CryptoKey,
+    wrapAlgorithm: AlgorithmIdentifier
+  ): Promise<ArrayBuffer>
+  ```
+</ParamField>
+
+<ParamField path="unwrapKey()" type="method">
+  Unwrap (decrypt) a key using another key.
+  
+  ```typescript
+  unwrapKey(
+    format: KeyFormat,
+    wrappedKey: BufferSource,
+    unwrappingKey: CryptoKey,
+    unwrapAlgorithm: AlgorithmIdentifier,
+    unwrappedKeyAlgorithm: AlgorithmIdentifier,
+    extractable: boolean,
+    keyUsages: KeyUsage[]
+  ): Promise<CryptoKey>
+  ```
+</ParamField>
+
+### Key derivation
+
+<ParamField path="deriveBits()" type="method">
+  Derive bits from a base key.
+  
+  ```typescript
+  deriveBits(
+    algorithm: AlgorithmIdentifier,
+    baseKey: CryptoKey,
+    length: number
+  ): Promise<ArrayBuffer>
+  ```
+  
+  Supported algorithms:
+  - `PBKDF2`: Password-Based Key Derivation Function 2
+  - `HKDF`: HMAC-based Key Derivation Function
+  - `ECDH`: Elliptic Curve Diffie-Hellman
+  - `X25519`: Curve25519 Diffie-Hellman
+</ParamField>
+
+<ParamField path="deriveKey()" type="method">
+  Derive a key from a base key.
+  
+  ```typescript
+  deriveKey(
+    algorithm: AlgorithmIdentifier,
+    baseKey: CryptoKey,
+    derivedKeyAlgorithm: AlgorithmIdentifier,
+    extractable: boolean,
+    keyUsages: KeyUsage[]
+  ): Promise<CryptoKey>
+  ```
+</ParamField>
+
+## CryptoKey
+
+Represents a cryptographic key.
+
+### Properties
+
+<ParamField path="type" type="'secret' | 'private' | 'public'" readonly>
+  Key type.
+</ParamField>
+
+<ParamField path="extractable" type="boolean" readonly>
+  Whether the key can be exported.
+</ParamField>
+
+<ParamField path="algorithm" type="KeyAlgorithm" readonly>
+  Algorithm the key is used with.
+</ParamField>
+
+<ParamField path="usages" type="KeyUsage[]" readonly>
+  Operations the key can be used for.
+</ParamField>
+
+## Key usages
+
+<ParamField path="encrypt" type="KeyUsage">
+  Key can be used to encrypt data.
+</ParamField>
+
+<ParamField path="decrypt" type="KeyUsage">
+  Key can be used to decrypt data.
+</ParamField>
+
+<ParamField path="sign" type="KeyUsage">
+  Key can be used to sign data.
+</ParamField>
+
+<ParamField path="verify" type="KeyUsage">
+  Key can be used to verify signatures.
+</ParamField>
+
+<ParamField path="deriveKey" type="KeyUsage">
+  Key can be used to derive other keys.
+</ParamField>
+
+<ParamField path="deriveBits" type="KeyUsage">
+  Key can be used to derive bits.
+</ParamField>
+
+<ParamField path="wrapKey" type="KeyUsage">
+  Key can be used to wrap other keys.
+</ParamField>
+
+<ParamField path="unwrapKey" type="KeyUsage">
+  Key can be used to unwrap other keys.
+</ParamField>
+
+## DigestStream
+
+Streaming hash computation (workerd extension).
+
+```typescript
+new DigestStream(algorithm: string)
+```
+
+A WritableStream that computes a digest as data is written.
+
+<ParamField path="digest" type="Promise<ArrayBuffer>" readonly>
+  Promise that resolves to the computed digest when the stream is closed.
+</ParamField>
+
+## Example usage
+
+```javascript
+// Generate random values
+const array = new Uint8Array(16);
+crypto.getRandomValues(array);
+
+// Generate UUID
+const uuid = crypto.randomUUID();
+
+// Hash data
+const data = new TextEncoder().encode('Hello, World!');
+const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+const hashArray = Array.from(new Uint8Array(hashBuffer));
+const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+// Generate AES key
+const key = await crypto.subtle.generateKey(
+  { name: 'AES-GCM', length: 256 },
+  true,
+  ['encrypt', 'decrypt']
+);
+
+// Encrypt data
+const iv = crypto.getRandomValues(new Uint8Array(12));
+const encrypted = await crypto.subtle.encrypt(
+  { name: 'AES-GCM', iv },
+  key,
+  data
+);
+
+// Decrypt data
+const decrypted = await crypto.subtle.decrypt(
+  { name: 'AES-GCM', iv },
+  key,
+  encrypted
+);
+
+// Generate RSA key pair
+const keyPair = await crypto.subtle.generateKey(
+  {
+    name: 'RSA-PSS',
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]),
+    hash: 'SHA-256',
+  },
+  true,
+  ['sign', 'verify']
+);
+
+// Sign data
+const signature = await crypto.subtle.sign(
+  { name: 'RSA-PSS', saltLength: 32 },
+  keyPair.privateKey,
+  data
+);
+
+// Verify signature
+const valid = await crypto.subtle.verify(
+  { name: 'RSA-PSS', saltLength: 32 },
+  keyPair.publicKey,
+  signature,
+  data
+);
+
+// HMAC
+const hmacKey = await crypto.subtle.generateKey(
+  { name: 'HMAC', hash: 'SHA-256' },
+  true,
+  ['sign', 'verify']
+);
+
+const mac = await crypto.subtle.sign(
+  'HMAC',
+  hmacKey,
+  data
+);
+
+// Streaming digest
+const digestStream = new DigestStream('SHA-256');
+const writer = digestStream.getWriter();
+await writer.write(data);
+await writer.close();
+const digest = await digestStream.digest;
+```

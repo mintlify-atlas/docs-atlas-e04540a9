@@ -1,0 +1,166 @@
+---
+title: Worker schema
+description: Worker configuration schema for JavaScript/WebAssembly workers
+---
+
+The `Worker` struct defines the code, compatibility settings, bindings, and storage configuration for a JavaScript or WebAssembly worker.
+
+## Code definition
+
+<ParamField path="modules" type="List<Module>">
+  ES modules that compose the worker. The first module is the main module which exports event handlers.
+</ParamField>
+
+<ParamField path="serviceWorkerScript" type="Text">
+  Alternative to modules: a single script using global `addEventListener()` to register event handlers (service worker syntax).
+  
+  Use Cap'n Proto's `embed` directive to read from an external file:
+  
+  ```capnp
+  serviceWorkerScript = embed "worker.js"
+  ```
+</ParamField>
+
+<ParamField path="inherit" type="Text">
+  Inherit configuration from another worker by service name. Creates a clone with modifiable bindings and `globalOutbound`, but compatibility settings cannot be changed.
+</ParamField>
+
+## Module types
+
+<ParamField path="modules[].name" type="Text" required>
+  Name or path used to import the module.
+</ParamField>
+
+<ParamField path="modules[].esModule" type="Text">
+  ES module file with imports and exports.
+</ParamField>
+
+<ParamField path="modules[].commonJsModule" type="Text">
+  CommonJS module using `require()`.
+</ParamField>
+
+<ParamField path="modules[].text" type="Text">
+  Raw text blob. Importing produces a string.
+</ParamField>
+
+<ParamField path="modules[].data" type="Data">
+  Raw data blob. Importing produces an ArrayBuffer.
+</ParamField>
+
+<ParamField path="modules[].wasm" type="Data">
+  Compiled binary WebAssembly module. Importing produces a `WebAssembly.Module` object.
+</ParamField>
+
+<ParamField path="modules[].json" type="Text">
+  JSON data. Importing produces the parsed result.
+</ParamField>
+
+<ParamField path="modules[].pythonModule" type="Text">
+  Python module. All bundles containing this type are converted into a JS/WASM worker bundle prior to execution.
+</ParamField>
+
+<ParamField path="modules[].pythonRequirement" type="Text">
+  Python package required by the bundle. Must be supported by Pyodide. Only the module name matters; the field value is ignored.
+</ParamField>
+
+## Compatibility
+
+<ParamField path="compatibilityDate" type="Text" required>
+  Compatibility date in YYYY-MM-DD format. Required unless inheriting from another worker.
+  
+  See [Cloudflare Workers compatibility dates](https://developers.cloudflare.com/workers/platform/compatibility-dates/) for details.
+</ParamField>
+
+<ParamField path="compatibilityFlags" type="List<Text>">
+  Optional compatibility flags to enable specific behaviors.
+</ParamField>
+
+## Bindings
+
+<ParamField path="bindings" type="List<Binding>">
+  Bindings give the worker access to external resources and configuration settings.
+  
+  For ES modules syntax, bindings are delivered via the `env` object. For service workers syntax, each binding appears as a global variable.
+</ParamField>
+
+See [Binding schema](/reference/binding) for detailed binding types.
+
+## Outbound configuration
+
+<ParamField path="globalOutbound" type="ServiceDesignator" default="internet">
+  Where the global `fetch()` function sends requests. Defaults to the "internet" service.
+</ParamField>
+
+<ParamField path="cacheApiOutbound" type="ServiceDesignator">
+  Where Cache API requests (`caches.default`, `caches.open()`) are sent.
+</ParamField>
+
+## Durable Objects
+
+<ParamField path="durableObjectNamespaces" type="List<DurableObjectNamespace>">
+  List of Durable Object namespaces in this worker.
+</ParamField>
+
+<ParamField path="durableObjectNamespaces[].className" type="Text" required>
+  Exported class name implementing the Durable Object. Can be changed without breaking compatibility if `uniqueKey` stays the same.
+</ParamField>
+
+<ParamField path="durableObjectNamespaces[].uniqueKey" type="Text">
+  Unique, stable ID for this namespace (e.g., a GUID). Used to derive object IDs cryptographically.
+  
+  **DO NOT LOSE** this key, or stored data may become inaccessible.
+</ParamField>
+
+<ParamField path="durableObjectNamespaces[].ephemeralLocal" type="Void">
+  Marks instances as ephemeral with no durable storage. The `state.storage` API will not be present.
+</ParamField>
+
+<ParamField path="durableObjectNamespaces[].preventEviction" type="Bool" default="false">
+  Keep Durable Objects pinned to memory forever. Only supported in workerd; not available in production.
+</ParamField>
+
+<ParamField path="durableObjectNamespaces[].enableSql" type="Bool" default="false">
+  Allow Durable Objects in this namespace to use the `storage.sql` API for SQL queries.
+</ParamField>
+
+<ParamField path="durableObjectStorage" type="union">
+  Specifies where this worker's Durable Objects are stored.
+  
+  Options:
+  - `none`: No Durable Objects (default)
+  - `inMemory`: Store in memory only (for testing)
+  - `localDisk`: Store in a directory on disk (experimental)
+</ParamField>
+
+<ParamField path="durableObjectUniqueKeyModifier" type="Text">
+  Additional text hashed with `uniqueKey` for inherited workers. Each derived worker must specify a unique modifier.
+  
+  **DO NOT LOSE** this value.
+</ParamField>
+
+## Example
+
+```capnp
+worker = (
+  modules = [
+    ( name = "main.js",
+      esModule = embed "main.js"
+    )
+  ],
+  compatibilityDate = "2024-01-01",
+  compatibilityFlags = ["nodejs_compat"],
+  bindings = [
+    ( name = "DB",
+      durableObjectNamespace = "MyDatabase"
+    ),
+    ( name = "API_KEY",
+      text = "secret-key-value"
+    )
+  ],
+  durableObjectNamespaces = [
+    ( className = "MyDatabase",
+      uniqueKey = "550e8400-e29b-41d4-a716-446655440000"
+    )
+  ]
+)
+```

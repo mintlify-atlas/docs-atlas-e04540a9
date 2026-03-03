@@ -1,122 +1,157 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "workerd",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#F6821F",
+    "light": "#FF9A3D",
+    "dark": "#D96B0F"
   },
   "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/cloudflare/workerd"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/cloudflare/workerd"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Getting Started",
             "pages": [
               "index",
-              "quickstart",
-              "development"
+              "installation",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "concepts/architecture",
+              "concepts/design-principles",
+              "concepts/workers",
+              "concepts/capabilities",
+              "concepts/compatibility-dates"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Configuration",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "configuration/overview",
+              "configuration/services",
+              "configuration/workers",
+              "configuration/sockets",
+              "configuration/bindings",
+              "configuration/extensions"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Runtime APIs",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "apis/overview",
+              "apis/fetch",
+              "apis/streams",
+              "apis/websockets",
+              "apis/cache",
+              "apis/kv",
+              "apis/durable-objects",
+              "apis/r2",
+              "apis/crypto",
+              "apis/encoding"
+            ]
+          },
+          {
+            "group": "Node.js Compatibility",
+            "pages": [
+              "nodejs/overview",
+              "nodejs/supported-apis",
+              "nodejs/differences"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/nanoservices",
+              "advanced/durable-objects-storage",
+              "advanced/python-support",
+              "advanced/systemd-deployment",
+              "advanced/performance-tuning"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/building-from-source",
+              "development/testing",
+              "development/debugging",
+              "development/wrangler-integration"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Configuration Schema",
             "pages": [
-              "api-reference/introduction"
+              "reference/config",
+              "reference/worker",
+              "reference/service",
+              "reference/socket",
+              "reference/binding"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Runtime APIs",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "reference/global-scope",
+              "reference/fetch-api",
+              "reference/streams-api",
+              "reference/websocket-api",
+              "reference/crypto-api"
+            ]
+          },
+          {
+            "group": "Command Line",
+            "pages": [
+              "reference/cli/serve",
+              "reference/cli/compile",
+              "reference/cli/test"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Contributing",
+        "groups": [
+          {
+            "group": "Contributing Guide",
+            "pages": [
+              "contributing/overview",
+              "contributing/code-style",
+              "contributing/testing",
+              "contributing/documentation"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "contributing/architecture/jsg",
+              "contributing/architecture/io-subsystem",
+              "contributing/architecture/api-layer"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

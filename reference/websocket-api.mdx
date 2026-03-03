@@ -1,0 +1,327 @@
+---
+title: WebSocket API
+description: Bidirectional communication with WebSocket connections
+---
+
+The WebSocket API enables bidirectional communication between clients and servers over a single TCP connection.
+
+## WebSocket
+
+Represents a WebSocket connection.
+
+### Constructor
+
+```typescript
+new WebSocket(
+  url: string | URL,
+  protocols?: string | string[]
+)
+```
+
+<ParamField path="url" type="string | URL" required>
+  The URL to connect to. Must use `ws:` or `wss:` protocol.
+</ParamField>
+
+<ParamField path="protocols" type="string | string[]">
+  Optional subprotocol(s) to negotiate.
+</ParamField>
+
+### Constants
+
+<ParamField path="WebSocket.CONNECTING" type="0" readonly>
+  Connection is being established.
+</ParamField>
+
+<ParamField path="WebSocket.OPEN" type="1" readonly>
+  Connection is established and ready to communicate.
+</ParamField>
+
+<ParamField path="WebSocket.CLOSING" type="2" readonly>
+  Connection is closing.
+</ParamField>
+
+<ParamField path="WebSocket.CLOSED" type="3" readonly>
+  Connection is closed.
+</ParamField>
+
+### Properties
+
+<ParamField path="url" type="string" readonly>
+  The URL of the WebSocket connection.
+</ParamField>
+
+<ParamField path="readyState" type="number" readonly>
+  Current state of the connection (0-3, see constants above).
+</ParamField>
+
+<ParamField path="protocol" type="string" readonly>
+  Negotiated subprotocol.
+</ParamField>
+
+<ParamField path="extensions" type="string" readonly>
+  Negotiated extensions.
+</ParamField>
+
+<ParamField path="bufferedAmount" type="number" readonly>
+  Number of bytes queued for transmission.
+</ParamField>
+
+<ParamField path="binaryType" type="'arraybuffer' | 'blob'">
+  Type for binary data. Default is `'arraybuffer'`.
+</ParamField>
+
+### Event handlers
+
+<ParamField path="onopen" type="EventHandler">
+  Called when the connection is established.
+  
+  ```typescript
+  websocket.onopen = (event: Event) => {
+    console.log('Connection opened');
+  };
+  ```
+</ParamField>
+
+<ParamField path="onmessage" type="EventHandler">
+  Called when a message is received.
+  
+  ```typescript
+  websocket.onmessage = (event: MessageEvent) => {
+    console.log('Received:', event.data);
+  };
+  ```
+</ParamField>
+
+<ParamField path="onerror" type="EventHandler">
+  Called when an error occurs.
+  
+  ```typescript
+  websocket.onerror = (event: Event) => {
+    console.error('WebSocket error');
+  };
+  ```
+</ParamField>
+
+<ParamField path="onclose" type="EventHandler">
+  Called when the connection is closed.
+  
+  ```typescript
+  websocket.onclose = (event: CloseEvent) => {
+    console.log('Closed:', event.code, event.reason);
+  };
+  ```
+</ParamField>
+
+### Methods
+
+<ParamField path="send()" type="method">
+  Send data through the WebSocket.
+  
+  ```typescript
+  send(data: string | ArrayBuffer | ArrayBufferView | Blob): void
+  ```
+</ParamField>
+
+<ParamField path="close()" type="method">
+  Close the WebSocket connection.
+  
+  ```typescript
+  close(code?: number, reason?: string): void
+  ```
+  
+  - `code`: Optional close code (default: 1000)
+  - `reason`: Optional close reason (max 123 bytes UTF-8)
+</ParamField>
+
+<ParamField path="addEventListener()" type="method">
+  Add an event listener.
+  
+  ```typescript
+  addEventListener(
+    type: 'open' | 'message' | 'error' | 'close',
+    listener: EventListener
+  ): void
+  ```
+</ParamField>
+
+<ParamField path="removeEventListener()" type="method">
+  Remove an event listener.
+  
+  ```typescript
+  removeEventListener(
+    type: string,
+    listener: EventListener
+  ): void
+  ```
+</ParamField>
+
+## WebSocketPair
+
+Create a pair of WebSocket objects that are connected to each other.
+
+### Constructor
+
+```typescript
+new WebSocketPair()
+```
+
+### Properties
+
+<ParamField path="0" type="WebSocket" readonly>
+  First WebSocket of the pair.
+</ParamField>
+
+<ParamField path="1" type="WebSocket" readonly>
+  Second WebSocket of the pair.
+</ParamField>
+
+## MessageEvent
+
+Event object for WebSocket messages.
+
+<ParamField path="data" type="string | ArrayBuffer | Blob" readonly>
+  The message data.
+</ParamField>
+
+<ParamField path="type" type="'message'" readonly>
+  Event type.
+</ParamField>
+
+## CloseEvent
+
+Event object for WebSocket close events.
+
+<ParamField path="code" type="number" readonly>
+  Close status code.
+</ParamField>
+
+<ParamField path="reason" type="string" readonly>
+  Close reason.
+</ParamField>
+
+<ParamField path="wasClean" type="boolean" readonly>
+  True if the connection closed cleanly.
+</ParamField>
+
+## Close codes
+
+<ParamField path="1000" type="Normal Closure">
+  Normal closure; the connection successfully completed.
+</ParamField>
+
+<ParamField path="1001" type="Going Away">
+  Endpoint is going away (e.g., server shutdown).
+</ParamField>
+
+<ParamField path="1002" type="Protocol Error">
+  Endpoint terminating due to protocol error.
+</ParamField>
+
+<ParamField path="1003" type="Unsupported Data">
+  Endpoint terminating due to unsupported data type.
+</ParamField>
+
+<ParamField path="1005" type="No Status Received">
+  Reserved; indicates no status code was provided.
+</ParamField>
+
+<ParamField path="1006" type="Abnormal Closure">
+  Reserved; indicates connection closed abnormally.
+</ParamField>
+
+<ParamField path="1007" type="Invalid Payload">
+  Endpoint terminating due to inconsistent message data.
+</ParamField>
+
+<ParamField path="1008" type="Policy Violation">
+  Endpoint terminating due to policy violation.
+</ParamField>
+
+<ParamField path="1009" type="Message Too Big">
+  Endpoint terminating due to message too large.
+</ParamField>
+
+<ParamField path="1010" type="Mandatory Extension">
+  Client terminating due to missing expected extension.
+</ParamField>
+
+<ParamField path="1011" type="Internal Error">
+  Server terminating due to unexpected condition.
+</ParamField>
+
+<ParamField path="1015" type="TLS Handshake">
+  Reserved; indicates TLS handshake failure.
+</ParamField>
+
+## Example usage
+
+### Client-side WebSocket
+
+```javascript
+const ws = new WebSocket('wss://example.com/socket');
+
+ws.addEventListener('open', (event) => {
+  console.log('Connected');
+  ws.send('Hello Server!');
+});
+
+ws.addEventListener('message', (event) => {
+  console.log('Received:', event.data);
+});
+
+ws.addEventListener('close', (event) => {
+  console.log('Disconnected:', event.code, event.reason);
+});
+
+ws.addEventListener('error', (event) => {
+  console.error('Error');
+});
+```
+
+### Server-side WebSocket (Cloudflare Workers)
+
+```javascript
+export default {
+  async fetch(request, env, ctx) {
+    // Upgrade to WebSocket
+    const upgradeHeader = request.headers.get('Upgrade');
+    if (upgradeHeader !== 'websocket') {
+      return new Response('Expected WebSocket', { status: 400 });
+    }
+
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+
+    // Handle server-side events
+    server.accept();
+    server.addEventListener('message', (event) => {
+      console.log('Received from client:', event.data);
+      server.send('Echo: ' + event.data);
+    });
+
+    server.addEventListener('close', (event) => {
+      console.log('Client disconnected');
+    });
+
+    // Return the client WebSocket to the user
+    return new Response(null, {
+      status: 101,
+      webSocket: client,
+    });
+  },
+};
+```
+
+### WebSocketPair
+
+```javascript
+const pair = new WebSocketPair();
+const [client, server] = Object.values(pair);
+
+server.accept();
+server.send('Hello from server');
+
+client.addEventListener('message', (event) => {
+  console.log(event.data); // "Hello from server"
+});
+```

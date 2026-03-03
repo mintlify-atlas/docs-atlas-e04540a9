@@ -1,97 +1,135 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Introduction to workerd"
+description: "Cloudflare's JavaScript/Wasm runtime that powers Workers"
 ---
 
-## Setting up
+<img
+  className="block dark:hidden"
+  src="/images/hero-light.svg"
+  alt="workerd hero"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/hero-dark.svg"
+  alt="workerd hero"
+/>
 
-Get your documentation site up and running in minutes.
+## What is workerd?
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+workerd (pronounced "worker-dee") is a JavaScript/Wasm server runtime based on the same code that powers [Cloudflare Workers](https://workers.dev). It's an open-source, production-ready runtime that brings the power of Cloudflare's edge computing platform to your own infrastructure.
 
-## Make it yours
+You might use workerd as:
 
-Design a docs site that looks great and empowers your users.
+- **An application server** to self-host applications designed for Cloudflare Workers
+- **A development tool** to develop and test Workers code locally
+- **A programmable HTTP proxy** (forward or reverse) to efficiently intercept, modify, and route network requests
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Standards-based APIs" icon="globe">
+    Built on web platform standards like `fetch()`, streams, and WebSocket
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Capability bindings" icon="lock">
+    Secure, composable architecture immune to SSRF attacks
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Node.js compatibility" icon="node-js">
+    Run Node.js code with the `nodejs_compat` compatibility flag
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Nanoservices" icon="cubes">
+    Microservices performance with local function call speed
   </Card>
-</Columns>
+  <Card title="Durable Objects" icon="database">
+    Strongly consistent, low-latency storage with SQL support
+  </Card>
+  <Card title="Python support" icon="python">
+    Run Python code using Pyodide integration
+  </Card>
+</CardGroup>
 
-## Create beautiful pages
+## Design principles
 
-Everything you need to create world-class documentation.
+workerd is built on a foundation of carefully considered design principles:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+### Server-first
 
-## Need inspiration?
+Designed for servers, not CLIs or GUIs. workerd is optimized for high-throughput, low-latency request handling in production environments.
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+### Standard-based
+
+Built-in APIs are based on web platform standards like `fetch()`, streams, and WebSocket. This means your code is portable and you can leverage existing knowledge and libraries.
+
+### Nanoservices
+
+Split your application into components that are decoupled and independently-deployable like microservices, but with the performance of a local function call. When one nanoservice calls another, the callee runs in the same thread and process.
+
+### Homogeneous deployment
+
+Instead of deploying different microservices to different machines in your cluster, deploy all your nanoservices to every machine in the cluster. This makes load balancing much easier and eliminates the need for service discovery.
+
+### Capability bindings
+
+workerd configuration uses capabilities instead of global namespaces to connect nanoservices to each other and external resources. The result is code that is more composable and immune to SSRF attacks.
+
+### Always backwards compatible
+
+Updating workerd to a newer version will never break your JavaScript code. workerd's version number is simply a date, corresponding to the maximum [compatibility date](https://developers.cloudflare.com/workers/platform/compatibility-dates/) supported by that version. You can always configure your worker to use a past date, and workerd will emulate the API as it existed on that date.
+
+<Note>
+  Learn more about these principles in the [blog post announcing workerd](https://blog.cloudflare.com/workerd-open-source-workers-runtime/).
+</Note>
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Get workerd running in minutes with a Hello World example
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Install workerd on Linux, macOS, or Windows
+  </Card>
+  <Card title="Core concepts" icon="book" href="/concepts/architecture">
+    Understand workerd's architecture and design
+  </Card>
+  <Card title="API reference" icon="code" href="/reference/config">
+    Explore the full API documentation
+  </Card>
+</CardGroup>
+
+## Runtime APIs
+
+workerd implements a comprehensive set of standard web APIs:
+
+- **HTTP**: `fetch()`, `Request`, `Response`, `Headers`
+- **Streams**: `ReadableStream`, `WritableStream`, `TransformStream`
+- **WebSocket**: Full duplex communication
+- **Crypto**: Web Crypto API with additional algorithms
+- **Encoding**: `TextEncoder`, `TextDecoder`, base64
+- **URL**: `URL`, `URLPattern`, `URLSearchParams`
+- **Storage**: Durable Objects, KV, R2, Cache API
+- **Node.js**: Compatible subset with `nodejs_compat` flag
+
+## Important notes
+
+<Warning>
+  workerd is production-ready but has some important considerations:
+</Warning>
+
+### Beta status
+
+While most of workerd's code has been used in Cloudflare Workers for years, the standalone workerd server and configuration format are relatively new. The config format may change before leaving beta, but will remain stable after that.
+
+### Not a hardened sandbox
+
+workerd isolates each Worker, but does not provide defense-in-depth on its own. When running untrusted code, you must run workerd inside an appropriate secure sandbox (like a virtual machine). Cloudflare Workers uses [many additional layers of defense-in-depth](https://blog.cloudflare.com/mitigating-spectre-and-other-security-threats-the-cloudflare-workers-security-model/).
+
+<Note>
+  If you discover a security bug, submit it to [Cloudflare's bug bounty program](https://hackerone.com/cloudflare?type=team) for a reward.
+</Note>
+
+## Community and support
+
+- **GitHub**: [github.com/cloudflare/workerd](https://github.com/cloudflare/workerd)
+- **Discord**: Join the Cloudflare Developers Discord
+- **Issues**: Report bugs and request features on GitHub
+- **Cloudflare Workers**: [workers.dev](https://workers.dev)
