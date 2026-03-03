@@ -1,0 +1,177 @@
+{
+  "projectType": "framework",
+  "projectName": "workerd",
+  "projectDescription": "The JavaScript/Wasm runtime that powers Cloudflare Workers",
+  "theme": "aspen",
+  "primaryColor": "#F6821F",
+  "lightColor": "#FF9A3D",
+  "darkColor": "#D96B0F",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/architecture",
+              "concepts/design-principles",
+              "concepts/workers",
+              "concepts/capabilities",
+              "concepts/compatibility-dates"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/overview",
+              "configuration/services",
+              "configuration/workers",
+              "configuration/sockets",
+              "configuration/bindings",
+              "configuration/extensions"
+            ]
+          },
+          {
+            "group": "Runtime APIs",
+            "pages": [
+              "apis/overview",
+              "apis/fetch",
+              "apis/streams",
+              "apis/websockets",
+              "apis/cache",
+              "apis/kv",
+              "apis/durable-objects",
+              "apis/r2",
+              "apis/crypto",
+              "apis/encoding"
+            ]
+          },
+          {
+            "group": "Node.js Compatibility",
+            "pages": [
+              "nodejs/overview",
+              "nodejs/supported-apis",
+              "nodejs/differences"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/nanoservices",
+              "advanced/durable-objects-storage",
+              "advanced/python-support",
+              "advanced/systemd-deployment",
+              "advanced/performance-tuning"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/building-from-source",
+              "development/testing",
+              "development/debugging",
+              "development/wrangler-integration"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Configuration Schema",
+            "pages": [
+              "reference/config",
+              "reference/worker",
+              "reference/service",
+              "reference/socket",
+              "reference/binding"
+            ]
+          },
+          {
+            "group": "Runtime APIs",
+            "pages": [
+              "reference/global-scope",
+              "reference/fetch-api",
+              "reference/streams-api",
+              "reference/websocket-api",
+              "reference/crypto-api"
+            ]
+          },
+          {
+            "group": "Command Line",
+            "pages": [
+              "reference/cli/serve",
+              "reference/cli/compile",
+              "reference/cli/test"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Contributing",
+        "groups": [
+          {
+            "group": "Contributing Guide",
+            "pages": [
+              "contributing/overview",
+              "contributing/code-style",
+              "contributing/testing",
+              "contributing/documentation"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "contributing/architecture/jsg",
+              "contributing/architecture/io-subsystem",
+              "contributing/architecture/api-layer"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Self-hosted JavaScript/Wasm runtime",
+    "Cloudflare Workers compatibility",
+    "Capability-based security model",
+    "Durable Objects storage",
+    "Node.js API compatibility",
+    "Python support via Pyodide",
+    "Standards-based APIs (fetch, streams, WebSocket)",
+    "Cap'n Proto configuration",
+    "Nanoservices architecture"
+  ],
+  "publicApiSurface": [
+    "fetch() - Global fetch API",
+    "Request - HTTP request interface",
+    "Response - HTTP response interface",
+    "Headers - HTTP headers interface",
+    "ReadableStream - Streams API",
+    "WritableStream - Streams API",
+    "TransformStream - Streams API",
+    "WebSocket - WebSocket API",
+    "crypto - Web Crypto API",
+    "DurableObjectNamespace - Durable Objects",
+    "DurableObjectStorage - Durable Objects storage",
+    "KVNamespace - Workers KV",
+    "R2Bucket - R2 object storage",
+    "Cache - Cache API",
+    "addEventListener() - Event handling",
+    "TextEncoder/TextDecoder - Encoding APIs",
+    "URL/URLPattern - URL APIs",
+    "FormData - Form data handling",
+    "Blob - Binary data",
+    "File - File interface"
+  ]
+}
